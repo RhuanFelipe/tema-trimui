@@ -14,6 +14,7 @@ import select
 import shutil
 import ssl
 import struct
+import subprocess
 import sys
 import threading
 import time
@@ -39,6 +40,11 @@ BACKGROUNDS_DIR = os.path.join(SD_ROOT, "Backgrounds")
 ICONS_DIR = os.path.join(SD_ROOT, "Icons")
 EMUS_DIR = os.path.join(SD_ROOT, "Emus")
 CROSSMIX_CFG_PATH = os.path.join(SD_ROOT, "System", "etc", "crossmix.json")
+SYSTEM_JSON_PATH = "/mnt/UDISK/system.json"
+SYSTEMVAL_BIN = "/usr/trimui/bin/systemval"
+MAINUI_STATE_SH = os.path.join(SD_ROOT, "System", "usr", "trimui", "scripts", "mainui_state_update.sh")
+BEST_DIR = os.path.join(SD_ROOT, "Best")
+DEFAULT_UI_THEME = "CrossMix - OS"
 SYSTEMTOOLS_BG_DIR = os.path.join(
     SD_ROOT, "Apps", "SystemTools", "Menu", "ADVANCED SETTINGS##BACKGROUNDS (value)"
 )
@@ -676,6 +682,9 @@ class TemasTrimuiApp:
                         "installed_at": time.strftime("%Y-%m-%d %H:%M:%S"),
                     }
                     save_json_file(os.path.join(dest_dir, META_FILENAME), meta)
+                    # Automatically activate the newly downloaded/updated theme globally (MainUI + Best + Backgrounds + Icons)
+                    self._set_mainui_theme(folder_name)
+                    self._set_best_backgrounds(folder_name)
                 except Exception:
                     if os.path.isdir(bak_dir) and not os.path.isdir(dest_dir):
                         os.rename(bak_dir, dest_dir)
@@ -698,9 +707,10 @@ class TemasTrimuiApp:
                         else ""
                     )
                     self.done_msg = (
-                        f"Tema '{item.get('name', folder_name)}' baixado!\n\n"
+                        f"Tema '{item.get('name', folder_name)}' instalado e ATIVADO!\n\n"
                         f"{bg_line}"
-                        "Va em Configuracoes -> Temas para ativar o visual."
+                        "Ao sair do app, o novo visual, fonte e musica\n"
+                        "ja estarao aplicados em todo o Trimui."
                     )
                     self.state = "DONE"
                     self.status_msg = "Tema e backgrounds baixados!"
@@ -778,6 +788,125 @@ class TemasTrimuiApp:
         print(f"[ICONS APPLY] {icons_folder} -> {count} sistemas", flush=True)
         return count
 
+    def _get_mainui_theme(self):
+        cfg = load_json_file(SYSTEM_JSON_PATH, {})
+        if isinstance(cfg, dict) and cfg.get("theme"):
+            p = str(cfg["theme"]).rstrip("/")
+            return os.path.basename(p)
+        return ""
+
+    def _set_mainui_theme(self, theme_folder):
+        if not theme_folder:
+            return False
+        tdir = os.path.join(THEMES_DIR, theme_folder)
+        if not os.path.isdir(tdir):
+            return False
+        theme_val = f"/mnt/SDCARD/Themes/{theme_folder}/"
+        ok = False
+        if os.path.isfile(SYSTEMVAL_BIN):
+            try:
+                subprocess.run([SYSTEMVAL_BIN, "theme", theme_val], check=False)
+                ok = True
+                print(f"[MAINUI THEME] systemval theme -> {theme_val}", flush=True)
+            except Exception as exc:
+                print(f"[MAINUI THEME] systemval ERR: {exc}", flush=True)
+        # Fallback: update /mnt/UDISK/system.json directly if readable/writable
+        if not ok and os.path.isfile(SYSTEM_JSON_PATH):
+            try:
+                cfg = load_json_file(SYSTEM_JSON_PATH, {})
+                if isinstance(cfg, dict):
+                    cfg["theme"] = theme_val
+                    save_json_file(SYSTEM_JSON_PATH, cfg)
+                    ok = True
+                    print(f"[MAINUI THEME] json -> {theme_val}", flush=True)
+            except Exception as exc:
+                print(f"[MAINUI THEME] json ERR: {exc}", flush=True)
+        if os.path.isfile(MAINUI_STATE_SH):
+            try:
+                subprocess.run(["sh", MAINUI_STATE_SH, "THEMES", theme_folder], check=False)
+            except Exception:
+                pass
+        return ok
+
+    def _set_best_backgrounds(self, theme_folder):
+        src_bg = os.path.join(THEMES_DIR, theme_folder, "skin", "bg.png")
+        if not os.path.isfile(src_bg) or not os.path.isdir(BEST_DIR):
+            return 0
+        count = 0
+        for name in sorted(os.listdir(BEST_DIR)):
+            col_dir = os.path.join(BEST_DIR, name)
+            if not os.path.isdir(col_dir):
+                continue
+            dst_bg = os.path.join(col_dir, "bg.png")
+            bak_bg = os.path.join(col_dir, "bg.png.bak")
+            try:
+                if os.path.isfile(dst_bg) and not os.path.isfile(bak_bg):
+                    shutil.copy2(dst_bg, bak_bg)
+                shutil.copy2(src_bg, dst_bg)
+                count += 1
+            except Exception as exc:
+                print(f"[BEST BG] WARN {name}: {exc}", flush=True)
+        print(f"[BEST BG] {theme_folder} -> {count} colecoes", flush=True)
+        return count
+
+    def _restore_best_backgrounds(self):
+        if not os.path.isdir(BEST_DIR):
+            return
+        for name in sorted(os.listdir(BEST_DIR)):
+            col_dir = os.path.join(BEST_DIR, name)
+            dst_bg = os.path.join(col_dir, "bg.png")
+            bak_bg = os.path.join(col_dir, "bg.png.bak")
+            if os.path.isfile(bak_bg):
+                try:
+                    shutil.copy2(bak_bg, dst_bg)
+                except Exception:
+                    pass
+
+    def get_active_pack_folder(self):
+        cm = load_json_file(CROSSMIX_CFG_PATH, {})
+        if isinstance(cm, dict):
+            return str(cm.get("BACKGROUNDS") or cm.get("ICONS") or "").strip()
+        return ""
+
+    def is_theme_active(self, item):
+        inst = self.installed.get(item.get("id"))
+        if not inst:
+            return False
+        folder = inst.get("folder_name") or item.get("folder_name") or ""
+        bg_f = inst.get("backgrounds_folder") or folder
+        active_bg = self.get_active_pack_folder()
+        active_ui = self._get_mainui_theme()
+        if active_ui:
+            return bool(folder and active_ui == folder and active_bg == bg_f)
+        return bool(active_bg and bg_f and active_bg == bg_f)
+
+    def activate_theme(self, item):
+        inst = self.installed.get(item["id"])
+        if not inst:
+            self.start_install(item)
+            return
+        theme_folder = inst.get("folder_name") or item.get("folder_name") or item["id"]
+        bg_folder = inst.get("backgrounds_folder") or theme_folder
+        ic_folder = inst.get("icons_folder") or theme_folder
+        bg_n = self._set_emus_backgrounds(bg_folder) if os.path.isdir(os.path.join(BACKGROUNDS_DIR, bg_folder)) else 0
+        ic_n = self._set_emus_icons(ic_folder) if os.path.isdir(os.path.join(ICONS_DIR, ic_folder, "Emus")) else 0
+        ui_ok = self._set_mainui_theme(theme_folder)
+        self._set_best_backgrounds(theme_folder)
+        try:
+            os.sync()
+        except Exception:
+            pass
+        ui_txt = "Tema da UI aplicado via systemval!" if ui_ok else "Se necessario, confirme em Configuracoes -> Temas."
+        self.done_msg = (
+            f"Tema '{item.get('name', theme_folder)}' ATIVADO!\n\n"
+            f"Fundos: {bg_n} sistemas  •  Icones: {ic_n} sistemas.\n"
+            f"{ui_txt}\n"
+            "Saia do app para ver o novo tema completo."
+        )
+        self.state = "DONE"
+        self.status_msg = f"Ativo: {item.get('name', theme_folder)}"
+        print(f"[ACTIVATE] {theme_folder} (ui={ui_ok}, bg={bg_n}, icons={ic_n})", flush=True)
+
     def remove_theme(self, item):
         inst = self.installed.get(item["id"])
         if not inst:
@@ -811,6 +940,11 @@ class TemasTrimuiApp:
                 shutil.rmtree(ic_path, ignore_errors=True)
         tpath = inst.get("path", "")
         if tpath and os.path.isdir(tpath) and os.path.dirname(tpath) == THEMES_DIR:
+            # If removing the currently active MainUI theme, switch back to previous or Default
+            if self._get_mainui_theme() == inst.get("folder_name"):
+                fallback = prev_bg if os.path.isdir(os.path.join(THEMES_DIR, prev_bg)) else DEFAULT_UI_THEME
+                self._set_mainui_theme(fallback)
+                self._set_best_backgrounds(fallback) if os.path.isdir(os.path.join(THEMES_DIR, fallback, "skin", "bg.png")) else self._restore_best_backgrounds()
             shutil.rmtree(tpath, ignore_errors=True)
         self.installed = read_installed_themes()
         self.apply_filter()
@@ -1031,6 +1165,9 @@ class TemasTrimuiApp:
             if st == "UPDATE":
                 pill_bg, pill_txt = C_YELLOW, "ATUALIZAR"
                 pill_fg = (12, 15, 22, 255)
+            elif st == "INSTALLED" and self.is_theme_active(item):
+                pill_bg, pill_txt = C_GREEN, "ATIVO"
+                pill_fg = (12, 15, 22, 255)
             elif st == "INSTALLED":
                 pill_bg, pill_txt = C_GREEN_DARK, "BAIXADO"
                 pill_fg = C_GREEN
@@ -1134,13 +1271,20 @@ class TemasTrimuiApp:
             self.draw_rect(438, by, 260, 56, C_BADGE)
             self.draw_text("[B] Agora nao", 568, by + 17, self.font_md, C_TEXT, align="center")
         elif st == "INSTALLED":
-            self.draw_rect(94, by, 320, 56, C_GREEN_DARK)
-            self.draw_rect(94, by, 320, 56, C_GREEN, fill=False)
-            self.draw_text("[A] Baixar novamente", 254, by + 17, self.font_md, C_GREEN, align="center")
-            self.draw_rect(438, by, 260, 56, C_CRIMSON)
-            self.draw_text("[Y] Remover", 568, by + 17, self.font_md, C_TEXT, align="center")
-            self.draw_rect(722, by, 220, 56, C_BADGE)
-            self.draw_text("[B] Voltar", 832, by + 17, self.font_md, C_TEXT, align="center")
+            is_active = self.is_theme_active(item)
+            a_bg = C_GREEN if not is_active else C_GREEN_DARK
+            a_fg = (12, 15, 22, 255) if not is_active else C_GREEN
+            a_lbl = "[A] Ativar tema" if not is_active else "[A] Reaplicar ativo"
+            self.draw_rect(94, by, 260, 56, a_bg)
+            self.draw_rect(94, by, 260, 56, C_GREEN, fill=False)
+            self.draw_text(a_lbl, 224, by + 17, self.font_md, a_fg, align="center")
+            self.draw_rect(374, by, 220, 56, C_BADGE)
+            self.draw_rect(374, by, 220, 56, C_ACCENT, fill=False)
+            self.draw_text("[X] Reinstalar", 484, by + 17, self.font_md, C_ACCENT, align="center")
+            self.draw_rect(614, by, 210, 56, C_CRIMSON)
+            self.draw_text("[Y] Remover", 719, by + 17, self.font_md, C_TEXT, align="center")
+            self.draw_rect(844, by, 180, 56, C_BADGE)
+            self.draw_text("[B] Voltar", 934, by + 17, self.font_md, C_TEXT, align="center")
         else:
             self.draw_rect(94, by, 340, 56, C_CRIMSON)
             self.draw_rect(94, by, 340, 56, C_ACCENT, fill=False)
@@ -1275,6 +1419,12 @@ class TemasTrimuiApp:
             if act == "B":
                 self.state = "LIST"
             elif act == "A" and self.themes:
+                cur = self.themes[self.idx]
+                if self.get_theme_status(cur) == "INSTALLED":
+                    self.activate_theme(cur)
+                else:
+                    self.start_install(cur)
+            elif act == "X" and self.themes and self.get_theme_status(self.themes[self.idx]) == "INSTALLED":
                 self.start_install(self.themes[self.idx])
             elif act == "Y" and self.themes and self.themes[self.idx]["id"] in self.installed:
                 self.state = "CONFIRM_REMOVE"
