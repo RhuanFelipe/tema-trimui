@@ -1,0 +1,22 @@
+{
+  "format_version": 4,
+  "latest_app_version": "1.0.0",
+  "updated_at": "2026-12-20",
+  "themes": [
+    {
+      "id": "assassins-creed",
+      "name": "Assassins Creed - Irmandade",
+      "folder_name": "Assassins Creed - Irmandade",
+      "author": "Rhuan Felipe",
+      "version": "1.0.0",
+      "size_mb": 21.19,
+      "sha256": "c3aef71d453228705ad4ba8dabe3ea50880b1329643dbedef5807f06171523de",
+      "description": "Pacote completo: Tema UI (fonte Cinzel estilo Trajan + musica medieval CC-BY) + 111 backgrounds (11 protagonistas) + 115 icones medalhao sem texto duplicado.",
+      "notes": "Lancamento publico v1.0.0.",
+      "local_zip": "bundled_themes/assassins-creed.zip",
+      "local_preview": "bundled_previews/assassins-creed.png",
+      "preview_url": "",
+      "download_url": ""
+    }
+  ]
+}

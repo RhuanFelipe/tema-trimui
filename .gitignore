@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+last_run.log
+previews_cache/
+catalog_cache.json
+_tmp/
