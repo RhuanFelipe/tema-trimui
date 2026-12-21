@@ -829,7 +829,9 @@ class TemasTrimuiApp:
         return ok
 
     def _set_best_backgrounds(self, theme_folder):
-        src_bg = os.path.join(THEMES_DIR, theme_folder, "skin", "bg.png")
+        dedicated = os.path.join(THEMES_DIR, theme_folder, "best-bg.png")
+        fallback = os.path.join(THEMES_DIR, theme_folder, "skin", "bg.png")
+        src_bg = dedicated if os.path.isfile(dedicated) else fallback
         if not os.path.isfile(src_bg) or not os.path.isdir(BEST_DIR):
             return 0
         count = 0
@@ -906,6 +908,38 @@ class TemasTrimuiApp:
         self.state = "DONE"
         self.status_msg = f"Ativo: {item.get('name', theme_folder)}"
         print(f"[ACTIVATE] {theme_folder} (ui={ui_ok}, bg={bg_n}, icons={ic_n})", flush=True)
+
+    def deactivate_theme(self, item):
+        inst = self.installed.get(item["id"])
+        if not inst:
+            self.state = "LIST"
+            return
+        bg_folder = inst.get("backgrounds_folder") or ""
+        ic_folder = inst.get("icons_folder") or ""
+        # Restore clean Default/system packs (fallback to saved previous if Default missing)
+        target_bg = "Default" if os.path.isdir(os.path.join(BACKGROUNDS_DIR, "Default")) else (inst.get("previous_backgrounds") or "Default")
+        target_ic = "Default" if os.path.isdir(os.path.join(ICONS_DIR, "Default", "Emus")) else (inst.get("previous_icons") or "Default")
+        if target_bg == bg_folder:
+            target_bg = "Default"
+        if target_ic == ic_folder:
+            target_ic = "Default"
+        bg_n = self._set_emus_backgrounds(target_bg) if os.path.isdir(os.path.join(BACKGROUNDS_DIR, target_bg)) else 0
+        ic_n = self._set_emus_icons(target_ic) if os.path.isdir(os.path.join(ICONS_DIR, target_ic, "Emus")) else 0
+        self._restore_best_backgrounds()
+        self._set_mainui_theme(DEFAULT_UI_THEME)
+        try:
+            os.sync()
+        except Exception:
+            pass
+        self.done_msg = (
+            f"Tema '{item.get('name', item['id'])}' DESATIVADO!\n\n"
+            f"O tema continua salvo no cartao para reativar depois.\n"
+            f"Sistema restaurado para {DEFAULT_UI_THEME} ({bg_n} fundos / {ic_n} icones).\n"
+            "Agora voce pode usar qualquer tema nativo sem conflitos!"
+        )
+        self.state = "DONE"
+        self.status_msg = f"Desativado: {item.get('name', item['id'])}"
+        print(f"[DEACTIVATE] {item['id']} -> {DEFAULT_UI_THEME} (bg={target_bg}:{bg_n}, ic={target_ic}:{ic_n})", flush=True)
 
     def remove_theme(self, item):
         inst = self.installed.get(item["id"])
@@ -1272,11 +1306,12 @@ class TemasTrimuiApp:
             self.draw_text("[B] Agora nao", 568, by + 17, self.font_md, C_TEXT, align="center")
         elif st == "INSTALLED":
             is_active = self.is_theme_active(item)
-            a_bg = C_GREEN if not is_active else C_GREEN_DARK
-            a_fg = (12, 15, 22, 255) if not is_active else C_GREEN
-            a_lbl = "[A] Ativar tema" if not is_active else "[A] Reaplicar ativo"
+            a_bg = C_CRIMSON if is_active else C_GREEN
+            a_fg = C_TEXT if is_active else (12, 15, 22, 255)
+            a_border = C_YELLOW if is_active else C_GREEN
+            a_lbl = "[A] Desativar tema" if is_active else "[A] Ativar tema"
             self.draw_rect(94, by, 260, 56, a_bg)
-            self.draw_rect(94, by, 260, 56, C_GREEN, fill=False)
+            self.draw_rect(94, by, 260, 56, a_border, fill=False)
             self.draw_text(a_lbl, 224, by + 17, self.font_md, a_fg, align="center")
             self.draw_rect(374, by, 220, 56, C_BADGE)
             self.draw_rect(374, by, 220, 56, C_ACCENT, fill=False)
@@ -1421,7 +1456,10 @@ class TemasTrimuiApp:
             elif act == "A" and self.themes:
                 cur = self.themes[self.idx]
                 if self.get_theme_status(cur) == "INSTALLED":
-                    self.activate_theme(cur)
+                    if self.is_theme_active(cur):
+                        self.deactivate_theme(cur)
+                    else:
+                        self.activate_theme(cur)
                 else:
                     self.start_install(cur)
             elif act == "X" and self.themes and self.get_theme_status(self.themes[self.idx]) == "INSTALLED":

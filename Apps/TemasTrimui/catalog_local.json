@@ -8,15 +8,30 @@
       "name": "Assassins Creed - Irmandade",
       "folder_name": "Assassins Creed - Irmandade",
       "author": "Rhuan Felipe",
-      "version": "1.0.5",
-      "size_mb": 21.22,
-      "sha256": "cf6b6e71bf02af5d87fab1ade2c2e2cf26a2dfbc79f0d1ddcb453b52e4c580a0",
-      "description": "Pacote completo: Tema UI (fonte Cinzel estilo Trajan + musica medieval CC-BY) + 111 backgrounds (11 protagonistas) + 115 icones medalhao sem texto duplicado.",
-      "notes": "v1.0.5: Adaga (Hidden Blade) sutil na linha selecionada e no topo (18x70 nativo com 7px de respiro transparente).",
+      "version": "1.0.7",
+      "size_mb": 22.33,
+      "sha256": "a799e612c28b6fba15c257aa28aa6ef27fbc13dc453a295446aa54482dc27586",
+      "description": "Pacote compacto: Tema UI (Cinzel + musica medieval CC-BY + adaga na aba/lista + popup Irmandade + Connor em Selecionados) + 111 fundos + 115 icones medalhao sem texto.",
+      "notes": "v1.0.7: Popup de desligar customizado, icones de Configuracoes dourados e Connor em Selecionados (best-bg.png).",
+      "preview_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/previews/assassins-creed.jpg",
+      "download_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/themes/assassins-creed.zip",
       "local_zip": "bundled_themes/assassins-creed.zip",
-      "local_preview": "bundled_previews/assassins-creed.png",
-      "preview_url": "",
-      "download_url": ""
+      "local_preview": "bundled_previews/assassins-creed.png"
+    },
+    {
+      "id": "super-mario",
+      "name": "Super Mario - Reino do Cogumelo",
+      "folder_name": "Super Mario - Reino do Cogumelo",
+      "author": "Rhuan Felipe",
+      "version": "1.1.8",
+      "size_mb": 6.41,
+      "sha256": "d7e33d7c33f0b8c93ab7a318c4e68c782fde386af74ad834f1c3071c2d6fc8d7",
+      "description": "Artes OFICIAIS Nintendo + musica 8-bit classica (44.1kHz CBR) + cogumelo na aba/lista + popup Mario + Luigi em Selecionados + 111 fundos + 115 icones medalhao sem texto.",
+      "notes": "v1.1.8: Nova musica 8-bit estilo classico Mario + popup customizado + icones Configuracoes vermelhos + Luigi em Selecionados (best-bg.png).",
+      "preview_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/previews/super-mario.jpg",
+      "download_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/themes/super-mario.zip",
+      "local_zip": "bundled_themes/super-mario.zip",
+      "local_preview": "bundled_previews/super-mario.png"
     }
   ]
 }
