@@ -1,18 +1,18 @@
 {
   "format_version": 4,
   "latest_app_version": "1.0.0",
-  "updated_at": "2026-12-20",
+  "updated_at": "2026-12-21",
   "themes": [
     {
       "id": "assassins-creed",
       "name": "Assassins Creed - Irmandade",
       "folder_name": "Assassins Creed - Irmandade",
       "author": "Rhuan Felipe",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "size_mb": 22.33,
-      "sha256": "a799e612c28b6fba15c257aa28aa6ef27fbc13dc453a295446aa54482dc27586",
+      "sha256": "f4a5eac4b05527907b0333a617439755d2f7c4a8decd3e3830c2516357d60ca1",
       "description": "Pacote compacto: Tema UI (Cinzel + musica medieval CC-BY + adaga na aba/lista + popup Irmandade + Connor em Selecionados) + 111 fundos + 115 icones medalhao sem texto.",
-      "notes": "v1.0.7: Popup de desligar customizado, icones de Configuracoes dourados e Connor em Selecionados (best-bg.png).",
+      "notes": "v1.0.8: Rotacao estrita de icones no asset_map.json (0 icones repetidos lado a lado).",
       "preview_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/previews/assassins-creed.jpg",
       "download_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/themes/assassins-creed.zip",
       "local_zip": "bundled_themes/assassins-creed.zip",
