@@ -484,7 +484,7 @@ class TemasTrimuiApp:
 
         os.makedirs(PREVIEW_CACHE_DIR, exist_ok=True)
         os.makedirs(THEMES_DIR, exist_ok=True)
-        self.reload_catalog(fetch_remote=bool(self.remote_url))
+        self.reload_catalog(fetch_remote=bool(self.remote_url), auto_update=True)
 
     def _load_font(self, name, size):
         cand = os.path.join(UI_ASSETS_DIR, "fonts", name)
@@ -546,7 +546,7 @@ class TemasTrimuiApp:
         page = self.idx // self.visible_cards
         self.scroll = page * self.visible_cards
 
-    def reload_catalog(self, fetch_remote=False):
+    def reload_catalog(self, fetch_remote=False, auto_update=False):
         self.installed = read_installed_themes()
         local_data = load_json_file(LOCAL_CATALOG_PATH, {"themes": []})
         cache_data = load_json_file(CACHE_CATALOG_PATH, {"themes": []})
@@ -562,7 +562,7 @@ class TemasTrimuiApp:
         if self.busy:
             return
         self.busy = True
-        self._set_status("Atualizando catalogo do GitHub...", 8.0)
+        self._set_status("Verificando atualizacoes via Wi-Fi...", 10.0)
 
         def worker():
             try:
@@ -572,14 +572,386 @@ class TemasTrimuiApp:
                     self.installed = read_installed_themes()
                     self.all_themes = merge_catalogs(local_data, remote_data)
                     self.apply_filter()
-                    self._set_status(f"Catalogo atualizado: {len(self.all_themes)} tema(s)", 4.5)
+
+                # Check optional self-update of Temas Trimui app if configured in remote catalog.json
+                app_url = str(remote_data.get("app_download_url") or "").strip()
+                latest_app_v = str(remote_data.get("latest_app_version") or "").strip()
+                if app_url and parse_version(latest_app_v) > parse_version(APP_VERSION):
+                    self._self_update_app_sync(remote_data)
+
+                if auto_update:
+                    outdated = [
+                        t for t in self.all_themes
+                        if self.get_theme_status(t) == "UPDATE"
+                        and (str(t.get("download_url") or "").strip() or str(t.get("local_zip") or "").strip())
+                    ]
+                    outdated.sort(key=lambda t: (0 if self.is_theme_active(t) else 1))
+                    if outdated and self.state in ("LIST", "DETAIL"):
+                        self._run_auto_updates_sync(outdated)
+                        return
+
+                with self.lock:
+                    self._set_status(f"Catalogo atualizado via Wi-Fi ({len(self.all_themes)} tema(s))", 4.5)
             except Exception as exc:
                 with self.lock:
-                    self._set_status(f"Offline/erro GitHub: {str(exc)[:48]}", 5.0)
+                    self._set_status(f"Offline/erro Wi-Fi: {str(exc)[:48]}", 5.0)
             finally:
                 self.busy = False
 
         threading.Thread(target=worker, daemon=True).start()
+
+    def _self_update_app_sync(self, remote_data):
+        app_url = str(remote_data.get("app_download_url") or "").strip()
+        latest_v = str(remote_data.get("latest_app_version") or "").strip()
+        expected_sha = str(remote_data.get("app_sha256") or "").strip().lower()
+        if not app_url:
+            return
+        try:
+            with self.lock:
+                self.state = "PROGRESS"
+                self.progress_title = f"Atualizando Temas Trimui (v{latest_v})"
+                self.progress_step = "Baixando atualizacao do app via Wi-Fi..."
+                self.progress_pct = 0.15
+            os.makedirs(TMP_DIR, exist_ok=True)
+            app_zip = os.path.join(TMP_DIR, "app_update.zip")
+            req = urllib.request.Request(app_url, headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(req, timeout=30, context=SSL_CTX) as resp:
+                data = resp.read()
+            with open(app_zip, "wb") as f:
+                f.write(data)
+            if expected_sha and sha256_file(app_zip) != expected_sha:
+                raise ValueError("Pacote do app corrompido (SHA-256 divergente).")
+            with self.lock:
+                self.progress_step = "Aplicando atualizacao do app..."
+                self.progress_pct = 0.75
+            tmp_app = os.path.join(TMP_DIR, "app_extract")
+            if os.path.isdir(tmp_app):
+                shutil.rmtree(tmp_app, ignore_errors=True)
+            with zipfile.ZipFile(app_zip, "r") as zf:
+                zf.extractall(tmp_app)
+            src_root = tmp_app
+            cand_sub = os.path.join(tmp_app, "Apps", "TemasTrimui")
+            if os.path.isdir(cand_sub):
+                src_root = cand_sub
+            elif os.path.isdir(os.path.join(tmp_app, "TemasTrimui")):
+                src_root = os.path.join(tmp_app, "TemasTrimui")
+            if os.path.isfile(os.path.join(src_root, "temas_trimui_gui.py")):
+                shutil.copytree(src_root, APP_DIR, dirs_exist_ok=True)
+                try:
+                    os.sync()
+                except Exception:
+                    pass
+                self.evdev.close()
+                os.execv(sys.executable, [sys.executable] + sys.argv)
+        except Exception as exc:
+            print(f"[APP UPDATE WARN] {exc}", flush=True)
+        finally:
+            if os.path.isdir(TMP_DIR):
+                shutil.rmtree(TMP_DIR, ignore_errors=True)
+
+    def _run_auto_updates_sync(self, outdated):
+        updated = []
+        errors = []
+        total = len(outdated)
+        with self.lock:
+            self.state = "PROGRESS"
+        for i, item in enumerate(outdated, 1):
+            was_active = self.is_theme_active(item)
+            name = item.get("name", item["id"])
+            with self.lock:
+                self.progress_title = f"Atualizando ({i}/{total}): {name}"
+                self.progress_step = "Baixando nova versao via Wi-Fi..."
+                self.progress_pct = 0.05
+            try:
+                self._install_one_sync(item, activate=was_active)
+                updated.append((name, item.get("version", "?"), was_active))
+            except Exception as exc:
+                print(f"[AUTO UPDATE ERR] {item['id']}: {exc}", flush=True)
+                errors.append(f"{name}: {exc}")
+        with self.lock:
+            self.installed = read_installed_themes()
+            self.apply_filter()
+            self.progress_pct = 1.0
+            if updated and not errors:
+                lines = [
+                    f"• {nm} (v{ver}){' — ATIVO' if act else ''}"
+                    for nm, ver, act in updated
+                ]
+                self.done_msg = (
+                    f"{len(updated)} tema(s) atualizado(s) via Wi-Fi!\n\n"
+                    + "\n".join(lines[:4])
+                    + "\n\nNovo visual pronto para uso no Trimui."
+                )
+                self.state = "DONE"
+                self._set_status("Tema(s) atualizado(s) via Wi-Fi!", 5.0)
+            elif errors and not updated:
+                self.error_msg = "Falha ao atualizar via Wi-Fi:\n" + "\n".join(errors[:3])
+                self.state = "ERROR"
+            else:
+                self.done_msg = (
+                    f"{len(updated)} tema(s) atualizado(s), {len(errors)} falha(s).\n"
+                    + "\n".join(errors[:2])
+                )
+                self.state = "DONE"
+
+    def _install_one_sync(self, item, activate=True):
+        zip_path = None
+        tmp_extract = os.path.join(TMP_DIR, "extract")
+        try:
+            os.makedirs(TMP_DIR, exist_ok=True)
+            if os.path.isdir(tmp_extract):
+                shutil.rmtree(tmp_extract, ignore_errors=True)
+            os.makedirs(tmp_extract, exist_ok=True)
+
+            dl_url = str(item.get("download_url") or "").strip()
+            local_rel = str(item.get("local_zip") or "").strip()
+            local_zip = os.path.join(APP_DIR, local_rel) if local_rel else ""
+
+            print(f"[START] Baixando tema id={item['id']} url={dl_url!r} local={local_zip!r} activate={activate}", flush=True)
+            if dl_url:
+                zip_path = os.path.join(TMP_DIR, f"{item['id']}.zip")
+                with self.lock:
+                    self.progress_step = "Baixando pacote do GitHub..."
+                    self.progress_pct = 0.10
+                req = urllib.request.Request(dl_url, headers={"User-Agent": USER_AGENT})
+                with urllib.request.urlopen(req, timeout=30, context=SSL_CTX) as resp:
+                    total = int(resp.headers.get("Content-Length") or 0)
+                    done = 0
+                    with open(zip_path, "wb") as out:
+                        while True:
+                            chunk = resp.read(65536)
+                            if not chunk:
+                                break
+                            out.write(chunk)
+                            done += len(chunk)
+                            if total > 0:
+                                with self.lock:
+                                    self.progress_pct = 0.10 + 0.50 * (done / total)
+                                    self.progress_step = (
+                                        f"Baixando... {done / 1048576:.2f} / {total / 1048576:.2f} MB"
+                                    )
+            elif local_zip and os.path.isfile(local_zip):
+                zip_path = local_zip
+                with self.lock:
+                    self.progress_step = "Usando tema embutido no app..."
+                    self.progress_pct = 0.35
+            else:
+                raise FileNotFoundError("Pacote do tema nao encontrado.")
+
+            expected_sha = str(item.get("sha256") or "").strip().lower()
+            if expected_sha:
+                with self.lock:
+                    self.progress_step = "Verificando integridade (SHA-256)..."
+                    self.progress_pct = 0.65
+                actual_sha = sha256_file(zip_path)
+                if actual_sha != expected_sha:
+                    raise ValueError("Arquivo corrompido (SHA-256 divergente).")
+
+            with self.lock:
+                self.progress_step = "Extraindo tema..."
+                self.progress_pct = 0.75
+            print(f"[EXTRACT] Extraindo {zip_path} -> {tmp_extract}", flush=True)
+            with zipfile.ZipFile(zip_path, "r") as zf:
+                zf.extractall(tmp_extract)
+
+            entries = [e for e in os.listdir(tmp_extract) if not e.startswith("__MACOSX")]
+            folder_name = item.get("folder_name") or item["id"]
+            bg_src_dir = None
+            bg_folder_name = None
+
+            themes_sub = os.path.join(tmp_extract, "Themes")
+            bgs_sub = os.path.join(tmp_extract, "Backgrounds")
+            icons_sub = os.path.join(tmp_extract, "Icons")
+            asset_map_path = os.path.join(tmp_extract, "asset_map.json")
+            icons_src_dir = None
+            icons_folder_name = None
+            if os.path.isfile(asset_map_path) and os.path.isdir(themes_sub):
+                amap = load_json_file(asset_map_path, {}) or {}
+                t_entries = [e for e in os.listdir(themes_sub) if os.path.isdir(os.path.join(themes_sub, e))]
+                if not t_entries:
+                    raise ValueError("Pasta Themes/ vazia no pacote.")
+                folder_name = t_entries[0]
+                src_dir = os.path.join(themes_sub, folder_name)
+                base_bg_dir = os.path.join(tmp_extract, "base_backgrounds")
+                bg_map = amap.get("backgrounds") or {}
+                if bg_map and os.path.isdir(base_bg_dir):
+                    with self.lock:
+                        self.progress_step = "Expandindo backgrounds otimizados..."
+                        self.progress_pct = 0.80
+                    bg_folder_name = amap.get("folder_name") or folder_name
+                    bg_src_dir = os.path.join(tmp_extract, "_expanded_bg")
+                    os.makedirs(bg_src_dir, exist_ok=True)
+                    for dst_name, src_key in bg_map.items():
+                        sp = os.path.join(base_bg_dir, src_key)
+                        if os.path.isfile(sp):
+                            shutil.copy2(sp, os.path.join(bg_src_dir, dst_name))
+                base_ic_dir = os.path.join(tmp_extract, "base_icons")
+                ic_map = amap.get("icons") or {}
+                if ic_map and os.path.isdir(base_ic_dir):
+                    with self.lock:
+                        self.progress_step = "Expandindo icones otimizados..."
+                        self.progress_pct = 0.83
+                    icons_folder_name = amap.get("folder_name") or folder_name
+                    icons_src_dir = os.path.join(tmp_extract, "_expanded_icons")
+                    ic_emus_tmp = os.path.join(icons_src_dir, "Emus")
+                    os.makedirs(ic_emus_tmp, exist_ok=True)
+                    for dst_name, src_key in ic_map.items():
+                        sp = os.path.join(base_ic_dir, src_key)
+                        if os.path.isfile(sp):
+                            shutil.copy2(sp, os.path.join(ic_emus_tmp, dst_name))
+            elif os.path.isdir(themes_sub):
+                t_entries = [e for e in os.listdir(themes_sub) if os.path.isdir(os.path.join(themes_sub, e))]
+                if not t_entries:
+                    raise ValueError("Pasta Themes/ vazia no pacote.")
+                folder_name = t_entries[0]
+                src_dir = os.path.join(themes_sub, folder_name)
+                if os.path.isdir(bgs_sub):
+                    b_entries = [e for e in os.listdir(bgs_sub) if os.path.isdir(os.path.join(bgs_sub, e))]
+                    if b_entries:
+                        bg_folder_name = b_entries[0]
+                        bg_src_dir = os.path.join(bgs_sub, bg_folder_name)
+                if os.path.isdir(icons_sub):
+                    i_entries = [e for e in os.listdir(icons_sub) if os.path.isdir(os.path.join(icons_sub, e))]
+                    if i_entries:
+                        icons_folder_name = i_entries[0]
+                        icons_src_dir = os.path.join(icons_sub, icons_folder_name)
+            else:
+                src_dir = tmp_extract
+                if len(entries) == 1 and os.path.isdir(os.path.join(tmp_extract, entries[0])):
+                    folder_name = entries[0]
+                    src_dir = os.path.join(tmp_extract, entries[0])
+
+            if not os.path.isfile(os.path.join(src_dir, "config.json")):
+                raise ValueError("Tema invalido: config.json ausente.")
+
+            with self.lock:
+                self.progress_step = "Instalando em /mnt/SDCARD/Themes..."
+                self.progress_pct = 0.85
+            dest_dir = os.path.join(THEMES_DIR, folder_name)
+            print(f"[INSTALL] Movendo {src_dir} -> {dest_dir}", flush=True)
+            bak_dir = dest_dir + ".bak_tmp"
+            if os.path.isdir(bak_dir):
+                shutil.rmtree(bak_dir, ignore_errors=True)
+            if os.path.isdir(dest_dir):
+                os.rename(dest_dir, bak_dir)
+            try:
+                shutil.move(src_dir, dest_dir)
+                bg_count = 0
+                prev_bg = "Default"
+                if bg_src_dir and bg_folder_name:
+                    try:
+                        cm_prev = load_json_file(CROSSMIX_CFG_PATH, {})
+                        if isinstance(cm_prev, dict) and cm_prev.get("BACKGROUNDS"):
+                            candidate = str(cm_prev["BACKGROUNDS"])
+                            if candidate != bg_folder_name and os.path.isdir(os.path.join(BACKGROUNDS_DIR, candidate)):
+                                prev_bg = candidate
+                    except Exception:
+                        pass
+                    os.makedirs(BACKGROUNDS_DIR, exist_ok=True)
+                    bg_dest_dir = os.path.join(BACKGROUNDS_DIR, bg_folder_name)
+                    bg_bak_dir = bg_dest_dir + ".bak_tmp"
+                    with self.lock:
+                        self.progress_step = "Instalando fundos em Jogos..."
+                        self.progress_pct = 0.91
+                    print(f"[INSTALL BG] Movendo {bg_src_dir} -> {bg_dest_dir}", flush=True)
+                    if os.path.isdir(bg_bak_dir):
+                        shutil.rmtree(bg_bak_dir, ignore_errors=True)
+                    if os.path.isdir(bg_dest_dir):
+                        os.rename(bg_dest_dir, bg_bak_dir)
+                    try:
+                        shutil.move(bg_src_dir, bg_dest_dir)
+                    except Exception:
+                        if os.path.isdir(bg_bak_dir) and not os.path.isdir(bg_dest_dir):
+                            os.rename(bg_bak_dir, bg_dest_dir)
+                        raise
+                    if os.path.isdir(bg_bak_dir):
+                        shutil.rmtree(bg_bak_dir, ignore_errors=True)
+                    bg_count = len([f for f in os.listdir(bg_dest_dir) if f.lower().endswith(".png")])
+                    if activate:
+                        self._set_emus_backgrounds(bg_folder_name)
+                    if os.path.isdir(SYSTEMTOOLS_BG_DIR):
+                        ref_sh = os.path.join(SYSTEMTOOLS_BG_DIR, "Epic Noir.sh")
+                        new_sh = os.path.join(SYSTEMTOOLS_BG_DIR, f"{bg_folder_name}.sh")
+                        if os.path.isfile(ref_sh) and not os.path.isfile(new_sh):
+                            try:
+                                shutil.copy2(ref_sh, new_sh)
+                            except Exception:
+                                pass
+
+                icons_count = 0
+                prev_icons = "Default"
+                if icons_src_dir and icons_folder_name:
+                    try:
+                        cm_prev = load_json_file(CROSSMIX_CFG_PATH, {})
+                        if isinstance(cm_prev, dict) and cm_prev.get("ICONS"):
+                            cand_ic = str(cm_prev["ICONS"])
+                            if cand_ic != icons_folder_name and os.path.isdir(os.path.join(ICONS_DIR, cand_ic, "Emus")):
+                                prev_icons = cand_ic
+                    except Exception:
+                        pass
+                    os.makedirs(ICONS_DIR, exist_ok=True)
+                    ic_dest_dir = os.path.join(ICONS_DIR, icons_folder_name)
+                    ic_bak_dir = ic_dest_dir + ".bak_tmp"
+                    with self.lock:
+                        self.progress_step = "Instalando icones personalizados..."
+                        self.progress_pct = 0.96
+                    print(f"[INSTALL ICONS] Movendo {icons_src_dir} -> {ic_dest_dir}", flush=True)
+                    if os.path.isdir(ic_bak_dir):
+                        shutil.rmtree(ic_bak_dir, ignore_errors=True)
+                    if os.path.isdir(ic_dest_dir):
+                        os.rename(ic_dest_dir, ic_bak_dir)
+                    try:
+                        shutil.move(icons_src_dir, ic_dest_dir)
+                    except Exception:
+                        if os.path.isdir(ic_bak_dir) and not os.path.isdir(ic_dest_dir):
+                            os.rename(ic_bak_dir, ic_dest_dir)
+                        raise
+                    if os.path.isdir(ic_bak_dir):
+                        shutil.rmtree(ic_bak_dir, ignore_errors=True)
+                    ic_emus_dir = os.path.join(ic_dest_dir, "Emus")
+                    if os.path.isdir(ic_emus_dir):
+                        icons_count = len([f for f in os.listdir(ic_emus_dir) if f.lower().endswith(".png")])
+                    if activate:
+                        self._set_emus_icons(icons_folder_name)
+
+                meta = {
+                    "id": item["id"],
+                    "name": item.get("name", folder_name),
+                    "version": item.get("version", "1.0.0"),
+                    "author": item.get("author", "Rhuan Felipe"),
+                    "folder_name": folder_name,
+                    "backgrounds_folder": bg_folder_name or "",
+                    "backgrounds_count": bg_count,
+                    "previous_backgrounds": prev_bg,
+                    "icons_folder": icons_folder_name or "",
+                    "icons_count": icons_count,
+                    "previous_icons": prev_icons,
+                    "installed_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                }
+                save_json_file(os.path.join(dest_dir, META_FILENAME), meta)
+                if activate:
+                    self._set_mainui_theme(folder_name)
+                    self._set_best_backgrounds(folder_name)
+            except Exception:
+                if os.path.isdir(bak_dir) and not os.path.isdir(dest_dir):
+                    os.rename(bak_dir, dest_dir)
+                raise
+            if os.path.isdir(bak_dir):
+                shutil.rmtree(bak_dir, ignore_errors=True)
+
+            self.preview_cache.pop(item["id"], None)
+            try:
+                os.sync()
+            except Exception:
+                pass
+            print(f"[DONE] Tema pronto em {dest_dir} (bg={bg_folder_name})", flush=True)
+            return folder_name, bg_folder_name, bg_count, icons_count
+        finally:
+            try:
+                if os.path.isdir(TMP_DIR):
+                    shutil.rmtree(TMP_DIR, ignore_errors=True)
+            except Exception:
+                pass
 
     def start_install(self, item):
         if self.busy:
@@ -591,252 +963,8 @@ class TemasTrimuiApp:
         self.progress_pct = 0.05
 
         def worker():
-            zip_path = None
-            tmp_extract = os.path.join(TMP_DIR, "extract")
             try:
-                os.makedirs(TMP_DIR, exist_ok=True)
-                if os.path.isdir(tmp_extract):
-                    shutil.rmtree(tmp_extract, ignore_errors=True)
-                os.makedirs(tmp_extract, exist_ok=True)
-
-                dl_url = str(item.get("download_url") or "").strip()
-                local_rel = str(item.get("local_zip") or "").strip()
-                local_zip = os.path.join(APP_DIR, local_rel) if local_rel else ""
-
-                print(f"[START] Baixando tema id={item['id']} url={dl_url!r} local={local_zip!r}", flush=True)
-                if dl_url:
-                    zip_path = os.path.join(TMP_DIR, f"{item['id']}.zip")
-                    with self.lock:
-                        self.progress_step = "Baixando pacote do GitHub..."
-                        self.progress_pct = 0.10
-                    req = urllib.request.Request(dl_url, headers={"User-Agent": USER_AGENT})
-                    with urllib.request.urlopen(req, timeout=30, context=SSL_CTX) as resp:
-                        total = int(resp.headers.get("Content-Length") or 0)
-                        done = 0
-                        with open(zip_path, "wb") as out:
-                            while True:
-                                chunk = resp.read(65536)
-                                if not chunk:
-                                    break
-                                out.write(chunk)
-                                done += len(chunk)
-                                if total > 0:
-                                    with self.lock:
-                                        self.progress_pct = 0.10 + 0.50 * (done / total)
-                                        self.progress_step = (
-                                            f"Baixando... {done / 1048576:.2f} / {total / 1048576:.2f} MB"
-                                        )
-                elif local_zip and os.path.isfile(local_zip):
-                    zip_path = local_zip
-                    with self.lock:
-                        self.progress_step = "Usando tema embutido no app..."
-                        self.progress_pct = 0.35
-                else:
-                    raise FileNotFoundError("Pacote do tema nao encontrado.")
-
-                expected_sha = str(item.get("sha256") or "").strip().lower()
-                if expected_sha:
-                    with self.lock:
-                        self.progress_step = "Verificando integridade (SHA-256)..."
-                        self.progress_pct = 0.65
-                    actual_sha = sha256_file(zip_path)
-                    if actual_sha != expected_sha:
-                        raise ValueError("Arquivo corrompido (SHA-256 divergente).")
-
-                with self.lock:
-                    self.progress_step = "Extraindo tema..."
-                    self.progress_pct = 0.75
-                print(f"[EXTRACT] Extraindo {zip_path} -> {tmp_extract}", flush=True)
-                with zipfile.ZipFile(zip_path, "r") as zf:
-                    zf.extractall(tmp_extract)
-
-                entries = [e for e in os.listdir(tmp_extract) if not e.startswith("__MACOSX")]
-                folder_name = item.get("folder_name") or item["id"]
-                bg_src_dir = None
-                bg_folder_name = None
-
-                themes_sub = os.path.join(tmp_extract, "Themes")
-                bgs_sub = os.path.join(tmp_extract, "Backgrounds")
-                icons_sub = os.path.join(tmp_extract, "Icons")
-                asset_map_path = os.path.join(tmp_extract, "asset_map.json")
-                icons_src_dir = None
-                icons_folder_name = None
-                if os.path.isfile(asset_map_path) and os.path.isdir(themes_sub):
-                    amap = load_json_file(asset_map_path, {}) or {}
-                    t_entries = [e for e in os.listdir(themes_sub) if os.path.isdir(os.path.join(themes_sub, e))]
-                    if not t_entries:
-                        raise ValueError("Pasta Themes/ vazia no pacote.")
-                    folder_name = t_entries[0]
-                    src_dir = os.path.join(themes_sub, folder_name)
-                    base_bg_dir = os.path.join(tmp_extract, "base_backgrounds")
-                    bg_map = amap.get("backgrounds") or {}
-                    if bg_map and os.path.isdir(base_bg_dir):
-                        with self.lock:
-                            self.progress_step = "Expandindo backgrounds otimizados..."
-                            self.progress_pct = 0.80
-                        bg_folder_name = amap.get("folder_name") or folder_name
-                        bg_src_dir = os.path.join(tmp_extract, "_expanded_bg")
-                        os.makedirs(bg_src_dir, exist_ok=True)
-                        for dst_name, src_key in bg_map.items():
-                            sp = os.path.join(base_bg_dir, src_key)
-                            if os.path.isfile(sp):
-                                shutil.copy2(sp, os.path.join(bg_src_dir, dst_name))
-                    base_ic_dir = os.path.join(tmp_extract, "base_icons")
-                    ic_map = amap.get("icons") or {}
-                    if ic_map and os.path.isdir(base_ic_dir):
-                        with self.lock:
-                            self.progress_step = "Expandindo icones otimizados..."
-                            self.progress_pct = 0.83
-                        icons_folder_name = amap.get("folder_name") or folder_name
-                        icons_src_dir = os.path.join(tmp_extract, "_expanded_icons")
-                        ic_emus_tmp = os.path.join(icons_src_dir, "Emus")
-                        os.makedirs(ic_emus_tmp, exist_ok=True)
-                        for dst_name, src_key in ic_map.items():
-                            sp = os.path.join(base_ic_dir, src_key)
-                            if os.path.isfile(sp):
-                                shutil.copy2(sp, os.path.join(ic_emus_tmp, dst_name))
-                elif os.path.isdir(themes_sub):
-                    t_entries = [e for e in os.listdir(themes_sub) if os.path.isdir(os.path.join(themes_sub, e))]
-                    if not t_entries:
-                        raise ValueError("Pasta Themes/ vazia no pacote.")
-                    folder_name = t_entries[0]
-                    src_dir = os.path.join(themes_sub, folder_name)
-                    if os.path.isdir(bgs_sub):
-                        b_entries = [e for e in os.listdir(bgs_sub) if os.path.isdir(os.path.join(bgs_sub, e))]
-                        if b_entries:
-                            bg_folder_name = b_entries[0]
-                            bg_src_dir = os.path.join(bgs_sub, bg_folder_name)
-                    if os.path.isdir(icons_sub):
-                        i_entries = [e for e in os.listdir(icons_sub) if os.path.isdir(os.path.join(icons_sub, e))]
-                        if i_entries:
-                            icons_folder_name = i_entries[0]
-                            icons_src_dir = os.path.join(icons_sub, icons_folder_name)
-                else:
-                    src_dir = tmp_extract
-                    if len(entries) == 1 and os.path.isdir(os.path.join(tmp_extract, entries[0])):
-                        folder_name = entries[0]
-                        src_dir = os.path.join(tmp_extract, entries[0])
-
-                if not os.path.isfile(os.path.join(src_dir, "config.json")):
-                    raise ValueError("Tema invalido: config.json ausente.")
-
-                with self.lock:
-                    self.progress_step = "Instalando em /mnt/SDCARD/Themes..."
-                    self.progress_pct = 0.85
-                dest_dir = os.path.join(THEMES_DIR, folder_name)
-                print(f"[INSTALL] Movendo {src_dir} -> {dest_dir}", flush=True)
-                bak_dir = dest_dir + ".bak_tmp"
-                if os.path.isdir(bak_dir):
-                    shutil.rmtree(bak_dir, ignore_errors=True)
-                if os.path.isdir(dest_dir):
-                    os.rename(dest_dir, bak_dir)
-                try:
-                    shutil.move(src_dir, dest_dir)
-                    bg_count = 0
-                    prev_bg = "Default"
-                    if bg_src_dir and bg_folder_name:
-                        try:
-                            cm_prev = load_json_file(CROSSMIX_CFG_PATH, {})
-                            if isinstance(cm_prev, dict) and cm_prev.get("BACKGROUNDS"):
-                                candidate = str(cm_prev["BACKGROUNDS"])
-                                if candidate != bg_folder_name and os.path.isdir(os.path.join(BACKGROUNDS_DIR, candidate)):
-                                    prev_bg = candidate
-                        except Exception:
-                            pass
-                        os.makedirs(BACKGROUNDS_DIR, exist_ok=True)
-                        bg_dest_dir = os.path.join(BACKGROUNDS_DIR, bg_folder_name)
-                        bg_bak_dir = bg_dest_dir + ".bak_tmp"
-                        with self.lock:
-                            self.progress_step = "Instalando e aplicando fundos em Jogos..."
-                            self.progress_pct = 0.91
-                        print(f"[INSTALL BG] Movendo {bg_src_dir} -> {bg_dest_dir}", flush=True)
-                        if os.path.isdir(bg_bak_dir):
-                            shutil.rmtree(bg_bak_dir, ignore_errors=True)
-                        if os.path.isdir(bg_dest_dir):
-                            os.rename(bg_dest_dir, bg_bak_dir)
-                        try:
-                            shutil.move(bg_src_dir, bg_dest_dir)
-                        except Exception:
-                            if os.path.isdir(bg_bak_dir) and not os.path.isdir(bg_dest_dir):
-                                os.rename(bg_bak_dir, bg_dest_dir)
-                            raise
-                        if os.path.isdir(bg_bak_dir):
-                            shutil.rmtree(bg_bak_dir, ignore_errors=True)
-                        bg_count = len([f for f in os.listdir(bg_dest_dir) if f.lower().endswith(".png")])
-                        self._set_emus_backgrounds(bg_folder_name)
-                        if os.path.isdir(SYSTEMTOOLS_BG_DIR):
-                            ref_sh = os.path.join(SYSTEMTOOLS_BG_DIR, "Epic Noir.sh")
-                            new_sh = os.path.join(SYSTEMTOOLS_BG_DIR, f"{bg_folder_name}.sh")
-                            if os.path.isfile(ref_sh) and not os.path.isfile(new_sh):
-                                try:
-                                    shutil.copy2(ref_sh, new_sh)
-                                except Exception:
-                                    pass
-
-                    icons_count = 0
-                    prev_icons = "Default"
-                    if icons_src_dir and icons_folder_name:
-                        try:
-                            cm_prev = load_json_file(CROSSMIX_CFG_PATH, {})
-                            if isinstance(cm_prev, dict) and cm_prev.get("ICONS"):
-                                cand_ic = str(cm_prev["ICONS"])
-                                if cand_ic != icons_folder_name and os.path.isdir(os.path.join(ICONS_DIR, cand_ic, "Emus")):
-                                    prev_icons = cand_ic
-                        except Exception:
-                            pass
-                        os.makedirs(ICONS_DIR, exist_ok=True)
-                        ic_dest_dir = os.path.join(ICONS_DIR, icons_folder_name)
-                        ic_bak_dir = ic_dest_dir + ".bak_tmp"
-                        with self.lock:
-                            self.progress_step = "Instalando icones personalizados..."
-                            self.progress_pct = 0.96
-                        print(f"[INSTALL ICONS] Movendo {icons_src_dir} -> {ic_dest_dir}", flush=True)
-                        if os.path.isdir(ic_bak_dir):
-                            shutil.rmtree(ic_bak_dir, ignore_errors=True)
-                        if os.path.isdir(ic_dest_dir):
-                            os.rename(ic_dest_dir, ic_bak_dir)
-                        try:
-                            shutil.move(icons_src_dir, ic_dest_dir)
-                        except Exception:
-                            if os.path.isdir(ic_bak_dir) and not os.path.isdir(ic_dest_dir):
-                                os.rename(ic_bak_dir, ic_dest_dir)
-                            raise
-                        if os.path.isdir(ic_bak_dir):
-                            shutil.rmtree(ic_bak_dir, ignore_errors=True)
-                        ic_emus_dir = os.path.join(ic_dest_dir, "Emus")
-                        if os.path.isdir(ic_emus_dir):
-                            icons_count = len([f for f in os.listdir(ic_emus_dir) if f.lower().endswith(".png")])
-                        self._set_emus_icons(icons_folder_name)
-
-                    meta = {
-                        "id": item["id"],
-                        "name": item.get("name", folder_name),
-                        "version": item.get("version", "1.0.0"),
-                        "author": item.get("author", "Rhuan Felipe"),
-                        "folder_name": folder_name,
-                        "backgrounds_folder": bg_folder_name or "",
-                        "backgrounds_count": bg_count,
-                        "previous_backgrounds": prev_bg,
-                        "icons_folder": icons_folder_name or "",
-                        "icons_count": icons_count,
-                        "previous_icons": prev_icons,
-                        "installed_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-                    }
-                    save_json_file(os.path.join(dest_dir, META_FILENAME), meta)
-                    self._set_mainui_theme(folder_name)
-                    self._set_best_backgrounds(folder_name)
-                except Exception:
-                    if os.path.isdir(bak_dir) and not os.path.isdir(dest_dir):
-                        os.rename(bak_dir, dest_dir)
-                    raise
-                if os.path.isdir(bak_dir):
-                    shutil.rmtree(bak_dir, ignore_errors=True)
-
-                try:
-                    os.sync()
-                except Exception:
-                    pass
-
+                folder_name, bg_folder_name, bg_count, _ = self._install_one_sync(item, activate=True)
                 with self.lock:
                     self.installed = read_installed_themes()
                     self.apply_filter()
@@ -854,18 +982,12 @@ class TemasTrimuiApp:
                     )
                     self.state = "DONE"
                     self._set_status("Tema e backgrounds baixados!", 5.0)
-                print(f"[DONE] Tema pronto em {dest_dir} (bg={bg_folder_name})", flush=True)
             except Exception as exc:
                 print(f"[INSTALL ERROR] {exc}", flush=True)
                 with self.lock:
                     self.error_msg = str(exc)
                     self.state = "ERROR"
             finally:
-                try:
-                    if os.path.isdir(TMP_DIR):
-                        shutil.rmtree(TMP_DIR, ignore_errors=True)
-                except Exception:
-                    pass
                 self.busy = False
 
         threading.Thread(target=worker, daemon=True).start()
@@ -2019,7 +2141,7 @@ class TemasTrimuiApp:
             self.state = "APPEARANCE_MENU"
             return
         if act == "X":
-            self.reload_catalog(fetch_remote=bool(self.remote_url))
+            self.reload_catalog(fetch_remote=bool(self.remote_url), auto_update=True)
             return
 
         if self.focus_area == "NAV":
@@ -2043,7 +2165,7 @@ class TemasTrimuiApp:
                     self.apply_filter()
                     self.focus_area = "GRID"
                 elif self.nav_idx == 2:
-                    self.reload_catalog(fetch_remote=bool(self.remote_url))
+                    self.reload_catalog(fetch_remote=bool(self.remote_url), auto_update=True)
                 elif self.nav_idx == 3:
                     self.state = "CREDITS"
                 elif self.nav_idx == 4:
