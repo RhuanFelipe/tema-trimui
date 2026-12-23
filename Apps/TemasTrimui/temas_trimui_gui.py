@@ -35,6 +35,8 @@ import sdl2.sdlimage as sdlimage
 APP_VERSION = "1.0.0-test"
 SD_ROOT = "/mnt/SDCARD"
 APP_DIR = os.path.join(SD_ROOT, "Apps", "TemasTrimui")
+UI_ASSETS_DIR = os.path.join(APP_DIR, "ui_assets")
+PREFS_PATH = os.path.join(APP_DIR, "ui_prefs.json")
 THEMES_DIR = os.path.join(SD_ROOT, "Themes")
 BACKGROUNDS_DIR = os.path.join(SD_ROOT, "Backgrounds")
 ICONS_DIR = os.path.join(SD_ROOT, "Icons")
@@ -65,24 +67,82 @@ if not os.path.isfile(FONT_PATH):
 
 USER_AGENT = "TemasTrimui/1.0 (Linux aarch64)"
 W, H = 1280, 720
+WHITE = (255, 255, 255, 255)
 
-# Colors (R, G, B, A) — Obsidian Slate + Brotherhood Gold/Crimson accents
-C_BG = (11, 13, 19, 255)
-C_TOPBAR = (16, 19, 28, 255)
-C_PANEL = (19, 23, 33, 255)
-C_CARD = (23, 27, 39, 255)
-C_CARD_SEL = (32, 39, 58, 255)
-C_BORDER = (46, 56, 78, 255)
-C_ACCENT = (214, 176, 98, 255)
-C_ACCENT_BLUE = (56, 132, 255, 255)
-C_CRIMSON = (182, 34, 44, 255)
-C_GREEN = (34, 197, 94, 255)
-C_GREEN_DARK = (20, 74, 44, 255)
-C_YELLOW = (245, 180, 45, 255)
-C_RED = (232, 68, 64, 255)
-C_TEXT = (244, 246, 250, 255)
-C_MUTED = (148, 158, 178, 255)
-C_BADGE = (34, 41, 58, 255)
+UI_THEMES = {
+    "dark": {
+        "bg": (10, 7, 24, 255),
+        "topbar": (15, 11, 34, 232),
+        "topbar_line": (64, 48, 122, 255),
+        "pill_bg": (26, 22, 54, 235),
+        "pill_border": (70, 58, 120, 255),
+        "pill_focus_border": (216, 180, 254, 255),
+        "card": (20, 17, 43, 255),
+        "card_sel": (26, 21, 56, 255),
+        "card_border": (54, 45, 96, 255),
+        "card_divider": (50, 42, 90, 255),
+        "btn_sec": (31, 27, 62, 255),
+        "btn_sec_border": (78, 66, 132, 255),
+        "btn_sec_focus": (216, 180, 254, 255),
+        "btn_custom": (40, 30, 82, 255),
+        "btn_custom_border": (139, 92, 246, 255),
+        "modal": (18, 15, 40, 250),
+        "modal_border": (139, 92, 246, 255),
+        "modal_dim": (6, 4, 16, 175),
+        "dropdown": (22, 18, 48, 250),
+        "dropdown_item": (32, 27, 66, 255),
+        "dropdown_item_active": (48, 36, 96, 255),
+        "footer": (14, 11, 32, 238),
+        "footer_border": (56, 46, 102, 255),
+        "text": (248, 250, 252, 255),
+        "muted": (166, 160, 198, 255),
+        "accent": (168, 85, 247, 255),
+        "accent_bright": (216, 180, 254, 255),
+        "green": (34, 197, 94, 255),
+        "yellow": (250, 204, 21, 255),
+        "red": (248, 113, 113, 255),
+        "crimson": (225, 29, 72, 255),
+        "blue": (59, 130, 246, 255),
+        "dot_inactive": (78, 70, 122, 255),
+        "track": (36, 30, 72, 255),
+    },
+    "light": {
+        "bg": (244, 243, 252, 255),
+        "topbar": (252, 251, 255, 242),
+        "topbar_line": (218, 211, 242, 255),
+        "pill_bg": (241, 239, 250, 255),
+        "pill_border": (208, 200, 236, 255),
+        "pill_focus_border": (124, 58, 237, 255),
+        "card": (255, 255, 255, 255),
+        "card_sel": (250, 247, 255, 255),
+        "card_border": (216, 209, 240, 255),
+        "card_divider": (231, 226, 246, 255),
+        "btn_sec": (241, 239, 250, 255),
+        "btn_sec_border": (204, 196, 234, 255),
+        "btn_sec_focus": (124, 58, 237, 255),
+        "btn_custom": (238, 232, 254, 255),
+        "btn_custom_border": (124, 58, 237, 255),
+        "modal": (255, 255, 255, 252),
+        "modal_border": (124, 58, 237, 255),
+        "modal_dim": (20, 14, 46, 115),
+        "dropdown": (255, 255, 255, 252),
+        "dropdown_item": (244, 242, 252, 255),
+        "dropdown_item_active": (234, 226, 254, 255),
+        "footer": (250, 249, 254, 245),
+        "footer_border": (218, 211, 242, 255),
+        "text": (26, 22, 53, 255),
+        "muted": (98, 92, 134, 255),
+        "accent": (124, 58, 237, 255),
+        "accent_bright": (109, 40, 217, 255),
+        "green": (22, 163, 74, 255),
+        "yellow": (217, 119, 6, 255),
+        "red": (220, 38, 38, 255),
+        "crimson": (225, 29, 72, 255),
+        "blue": (37, 99, 235, 255),
+        "dot_inactive": (203, 196, 232, 255),
+        "track": (229, 224, 246, 255),
+    },
+}
 
 
 def get_ssl_context():
@@ -123,6 +183,45 @@ def free_sd_gb():
         return (st.f_bavail * st.f_frsize) / (1024 ** 3)
     except Exception:
         return 0.0
+
+
+def read_battery_pct():
+    best = None
+    for path in sorted(glob.glob("/sys/class/power_supply/*/capacity")):
+        low = path.lower()
+        if any(skip in low for skip in ("ac/", "usb/", "dc/")):
+            continue
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                val = int(f.read().strip())
+            if 0 <= val <= 100:
+                if "axp" in low or "bat" in low:
+                    return val
+                if best is None:
+                    best = val
+        except Exception:
+            pass
+    return best
+
+
+def read_wifi_connected():
+    for pat in ("/sys/class/net/wlan*/operstate", "/sys/class/net/wl*/operstate"):
+        for path in glob.glob(pat):
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    if f.read().strip().lower() == "up":
+                        return True
+            except Exception:
+                pass
+    for pat in ("/sys/class/net/wlan*/carrier", "/sys/class/net/wl*/carrier"):
+        for path in glob.glob(pat):
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    if f.read().strip() == "1":
+                        return True
+            except Exception:
+                pass
+    return False
 
 
 def load_json_file(path, default=None):
@@ -196,7 +295,6 @@ def merge_catalogs(local_data, remote_data):
                 by_id[tid] = entry
             else:
                 if parse_version(entry.get("version")) >= parse_version(prev.get("version")):
-                    # Preserve local fallback zip if remote doesn't specify one
                     if not entry.get("download_url") and prev.get("local_zip"):
                         entry["local_zip"] = prev["local_zip"]
                     if not entry.get("preview_url") and prev.get("local_preview"):
@@ -330,15 +428,25 @@ class TemasTrimuiApp:
         sdl2.ext.renderer.set_texture_scale_quality("linear")
         self.window.show()
 
-        self.font_xl = sdl2.ext.FontTTF(FONT_PATH, 30, (255, 255, 255, 255))
-        self.font_lg = sdl2.ext.FontTTF(FONT_PATH, 24, (255, 255, 255, 255))
-        self.font_md = sdl2.ext.FontTTF(FONT_PATH, 19, (255, 255, 255, 255))
-        self.font_sm = sdl2.ext.FontTTF(FONT_PATH, 15, (255, 255, 255, 255))
+        self.font_xl = self._load_font("Poppins-Bold.ttf", 28)
+        self.font_title = self._load_font("Poppins-Bold.ttf", 23)
+        self.font_lg = self._load_font("Poppins-SemiBold.ttf", 20)
+        self.font_md = self._load_font("Poppins-SemiBold.ttf", 15)
+        self.font_reg = self._load_font("Poppins-Regular.ttf", 14)
+        self.font_sm = self._load_font("Poppins-Medium.ttf", 13)
+        self.font_xs = self._load_font("Poppins-Regular.ttf", 11)
 
         self.text_cache = {}
         self.preview_cache = {}
+        self.asset_cache = {}
+        self._rrect_insets_cache = {}
         self.preview_pending = set()
         self.evdev = EvdevInput()
+
+        prefs = load_json_file(PREFS_PATH, {}) or {}
+        mode = str(prefs.get("appearance") or "dark").lower()
+        self.appearance = mode if mode in UI_THEMES else "dark"
+        self.appearance_cursor = 0 if self.appearance == "dark" else 1
 
         self.all_themes = []
         self.themes = []
@@ -346,16 +454,25 @@ class TemasTrimuiApp:
         self.idx = 0
         self.scroll = 0
         self.grid_cols = 3
-        self.grid_rows = 2
+        self.grid_rows = 1
         self.visible_cards = self.grid_cols * self.grid_rows
 
         self.focus_area = "GRID"  # GRID or NAV
-        self.nav_idx = 0  # 0: Catalogo, 1: Instalados, 2: Atualizar, 3: Creditos
+        self.card_btn = None  # None, "VIEW", or "PRIMARY"
+        self.nav_idx = 0  # 0: Catalogo, 1: Baixados, 2: Atualizar, 3: Creditos, 4: Aparencia
         self.tab = "CATALOG"  # CATALOG or INSTALLED
-        self.state = "LIST"  # LIST, DETAIL, PROGRESS, DONE, ERROR, CREDITS, CONFIRM_REMOVE
+        self.state = "LIST"  # LIST, APPEARANCE_MENU, DETAIL, PROGRESS, DONE, ERROR, CREDITS, CONFIRM_REMOVE
+
+        self.sd_free_gb = 0.0
+        self.battery_pct = None
+        self.wifi_ok = False
+        self.clock_str = time.strftime("%H:%M")
+        self._last_sys_poll = 0.0
+        self._refresh_sys_info()
 
         self.remote_url = load_remote_catalog_url()
         self.status_msg = "Pronto"
+        self.status_until = 0.0
         self.progress_title = ""
         self.progress_step = ""
         self.progress_pct = 0.0
@@ -369,6 +486,38 @@ class TemasTrimuiApp:
         os.makedirs(THEMES_DIR, exist_ok=True)
         self.reload_catalog(fetch_remote=bool(self.remote_url))
 
+    def _load_font(self, name, size):
+        cand = os.path.join(UI_ASSETS_DIR, "fonts", name)
+        path = cand if os.path.isfile(cand) else FONT_PATH
+        return sdl2.ext.FontTTF(path, size, WHITE)
+
+    @property
+    def pal(self):
+        return UI_THEMES[self.appearance]
+
+    def _set_status(self, msg, duration=5.0):
+        self.status_msg = str(msg or "")
+        self.status_until = time.time() + duration
+
+    def _refresh_sys_info(self):
+        now = time.time()
+        if now - self._last_sys_poll < 3.0:
+            return
+        self._last_sys_poll = now
+        self.sd_free_gb = free_sd_gb()
+        self.battery_pct = read_battery_pct()
+        self.wifi_ok = read_wifi_connected()
+        self.clock_str = time.strftime("%H:%M")
+
+    def _save_appearance(self, mode):
+        self.appearance = mode if mode in UI_THEMES else "dark"
+        self.appearance_cursor = 0 if self.appearance == "dark" else 1
+        try:
+            save_json_file(PREFS_PATH, {"appearance": self.appearance})
+        except Exception as exc:
+            print(f"[PREFS] Erro ao salvar: {exc}", flush=True)
+
+    # --- Catalog & Theme Operations ---
     def get_theme_status(self, item):
         tid = item["id"]
         inst = self.installed.get(tid)
@@ -387,18 +536,15 @@ class TemasTrimuiApp:
             self.themes = list(self.all_themes)
         if self.idx >= len(self.themes):
             self.idx = max(0, len(self.themes) - 1)
+        self.card_btn = None
         self._clamp_scroll()
 
     def _clamp_scroll(self):
         if not self.themes:
             self.scroll = 0
             return
-        row = self.idx // self.grid_cols
-        top_row = self.scroll // self.grid_cols
-        if row < top_row:
-            self.scroll = row * self.grid_cols
-        elif row >= top_row + self.grid_rows:
-            self.scroll = (row - self.grid_rows + 1) * self.grid_cols
+        page = self.idx // self.visible_cards
+        self.scroll = page * self.visible_cards
 
     def reload_catalog(self, fetch_remote=False):
         self.installed = read_installed_themes()
@@ -408,15 +554,15 @@ class TemasTrimuiApp:
         self.apply_filter()
         if not fetch_remote:
             if not self.remote_url:
-                self.status_msg = "Modo teste local (tema embutido pronto para instalar)"
+                self._set_status("Modo offline (catalogo local carregado)", 4.0)
             else:
-                self.status_msg = f"{len(self.all_themes)} tema(s) disponivel(is)"
+                self._set_status(f"{len(self.all_themes)} tema(s) disponiveis", 4.0)
             return
 
         if self.busy:
             return
         self.busy = True
-        self.status_msg = "Verificando catalogo no GitHub..."
+        self._set_status("Atualizando catalogo do GitHub...", 8.0)
 
         def worker():
             try:
@@ -426,10 +572,10 @@ class TemasTrimuiApp:
                     self.installed = read_installed_themes()
                     self.all_themes = merge_catalogs(local_data, remote_data)
                     self.apply_filter()
-                    self.status_msg = f"Catalogo atualizado: {len(self.all_themes)} tema(s)"
+                    self._set_status(f"Catalogo atualizado: {len(self.all_themes)} tema(s)", 4.5)
             except Exception as exc:
                 with self.lock:
-                    self.status_msg = f"Offline/erro GitHub: {str(exc)[:60]}"
+                    self._set_status(f"Offline/erro GitHub: {str(exc)[:48]}", 5.0)
             finally:
                 self.busy = False
 
@@ -504,10 +650,7 @@ class TemasTrimuiApp:
                 with zipfile.ZipFile(zip_path, "r") as zf:
                     zf.extractall(tmp_extract)
 
-                # Support both full pack (Themes/<name>/ + Backgrounds/<name>/) and legacy (<name>/config.json)
-                entries = [
-                    e for e in os.listdir(tmp_extract) if not e.startswith("__MACOSX")
-                ]
+                entries = [e for e in os.listdir(tmp_extract) if not e.startswith("__MACOSX")]
                 folder_name = item.get("folder_name") or item["id"]
                 bg_src_dir = None
                 bg_folder_name = None
@@ -592,7 +735,6 @@ class TemasTrimuiApp:
                     bg_count = 0
                     prev_bg = "Default"
                     if bg_src_dir and bg_folder_name:
-                        # Save previous active CrossMix background pack so uninstall can restore it
                         try:
                             cm_prev = load_json_file(CROSSMIX_CFG_PATH, {})
                             if isinstance(cm_prev, dict) and cm_prev.get("BACKGROUNDS"):
@@ -621,7 +763,6 @@ class TemasTrimuiApp:
                         if os.path.isdir(bg_bak_dir):
                             shutil.rmtree(bg_bak_dir, ignore_errors=True)
                         bg_count = len([f for f in os.listdir(bg_dest_dir) if f.lower().endswith(".png")])
-                        # Automatically apply backgrounds to all Emus/*/config.json
                         self._set_emus_backgrounds(bg_folder_name)
                         if os.path.isdir(SYSTEMTOOLS_BG_DIR):
                             ref_sh = os.path.join(SYSTEMTOOLS_BG_DIR, "Epic Noir.sh")
@@ -682,7 +823,6 @@ class TemasTrimuiApp:
                         "installed_at": time.strftime("%Y-%m-%d %H:%M:%S"),
                     }
                     save_json_file(os.path.join(dest_dir, META_FILENAME), meta)
-                    # Automatically activate the newly downloaded/updated theme globally (MainUI + Best + Backgrounds + Icons)
                     self._set_mainui_theme(folder_name)
                     self._set_best_backgrounds(folder_name)
                 except Exception:
@@ -713,7 +853,7 @@ class TemasTrimuiApp:
                         "ja estarao aplicados em todo o Trimui."
                     )
                     self.state = "DONE"
-                    self.status_msg = "Tema e backgrounds baixados!"
+                    self._set_status("Tema e backgrounds baixados!", 5.0)
                 print(f"[DONE] Tema pronto em {dest_dir} (bg={bg_folder_name})", flush=True)
             except Exception as exc:
                 print(f"[INSTALL ERROR] {exc}", flush=True)
@@ -810,7 +950,6 @@ class TemasTrimuiApp:
                 print(f"[MAINUI THEME] systemval theme -> {theme_val}", flush=True)
             except Exception as exc:
                 print(f"[MAINUI THEME] systemval ERR: {exc}", flush=True)
-        # Fallback: update /mnt/UDISK/system.json directly if readable/writable
         if not ok and os.path.isfile(SYSTEM_JSON_PATH):
             try:
                 cfg = load_json_file(SYSTEM_JSON_PATH, {})
@@ -906,7 +1045,7 @@ class TemasTrimuiApp:
             "Saia do app para ver o novo tema completo."
         )
         self.state = "DONE"
-        self.status_msg = f"Ativo: {item.get('name', theme_folder)}"
+        self._set_status(f"Ativo: {item.get('name', theme_folder)}", 5.0)
         print(f"[ACTIVATE] {theme_folder} (ui={ui_ok}, bg={bg_n}, icons={ic_n})", flush=True)
 
     def deactivate_theme(self, item):
@@ -916,7 +1055,6 @@ class TemasTrimuiApp:
             return
         bg_folder = inst.get("backgrounds_folder") or ""
         ic_folder = inst.get("icons_folder") or ""
-        # Restore clean Default/system packs (fallback to saved previous if Default missing)
         target_bg = "Default" if os.path.isdir(os.path.join(BACKGROUNDS_DIR, "Default")) else (inst.get("previous_backgrounds") or "Default")
         target_ic = "Default" if os.path.isdir(os.path.join(ICONS_DIR, "Default", "Emus")) else (inst.get("previous_icons") or "Default")
         if target_bg == bg_folder:
@@ -938,7 +1076,7 @@ class TemasTrimuiApp:
             "Agora voce pode usar qualquer tema nativo sem conflitos!"
         )
         self.state = "DONE"
-        self.status_msg = f"Desativado: {item.get('name', item['id'])}"
+        self._set_status(f"Desativado: {item.get('name', item['id'])}", 5.0)
         print(f"[DEACTIVATE] {item['id']} -> {DEFAULT_UI_THEME} (bg={target_bg}:{bg_n}, ic={target_ic}:{ic_n})", flush=True)
 
     def remove_theme(self, item):
@@ -974,7 +1112,6 @@ class TemasTrimuiApp:
                 shutil.rmtree(ic_path, ignore_errors=True)
         tpath = inst.get("path", "")
         if tpath and os.path.isdir(tpath) and os.path.dirname(tpath) == THEMES_DIR:
-            # If removing the currently active MainUI theme, switch back to previous or Default
             if self._get_mainui_theme() == inst.get("folder_name"):
                 fallback = prev_bg if os.path.isdir(os.path.join(THEMES_DIR, prev_bg)) else DEFAULT_UI_THEME
                 self._set_mainui_theme(fallback)
@@ -987,37 +1124,144 @@ class TemasTrimuiApp:
             f"Fundos e icones de Jogos restaurados ({prev_bg} / {prev_ic})."
         )
         self.state = "DONE"
-        self.status_msg = "Tema removido e Jogos restaurados."
+        self._set_status("Tema removido e Jogos restaurados.", 5.0)
 
-    # --- Rendering helpers ---
+    # --- Rendering Helpers ---
+    def _get_rrect_insets(self, r):
+        insets = self._rrect_insets_cache.get(r)
+        if insets is None:
+            insets = []
+            r_sq = (r - 0.5) ** 2
+            for dy in range(r):
+                dist_y = r - 0.5 - dy
+                dx = int(r - (max(0.0, r_sq - dist_y * dist_y) ** 0.5) + 0.5)
+                insets.append(dx)
+            self._rrect_insets_cache[r] = insets
+        return insets
+
+    def _fill_rounded_raw(self, x, y, w, h, r, color):
+        x, y, w, h = int(x), int(y), int(w), int(h)
+        if w <= 0 or h <= 0:
+            return
+        r = max(0, min(int(r), w // 2, h // 2))
+        if r <= 1:
+            self.renderer.fill((x, y, w, h), color)
+            return
+        insets = self._get_rrect_insets(r)
+        rects = []
+        for dy, dx in enumerate(insets):
+            rw = w - dx * 2
+            if rw > 0:
+                rects.append((x + dx, y + dy, rw, 1))
+                rects.append((x + dx, y + h - 1 - dy, rw, 1))
+        mid_h = h - r * 2
+        if mid_h > 0:
+            rects.append((x, y + r, w, mid_h))
+        self.renderer.fill(rects, color)
+
+    def draw_rounded_rect(self, x, y, w, h, r, color, border_color=None, border_thickness=1):
+        if border_color is not None and border_thickness > 0:
+            self._fill_rounded_raw(x, y, w, h, r, border_color)
+            t = int(border_thickness)
+            self._fill_rounded_raw(x + t, y + t, w - t * 2, h - t * 2, max(0, r - t), color)
+        else:
+            self._fill_rounded_raw(x, y, w, h, r, color)
+
     def draw_rect(self, x, y, w, h, color, fill=True):
         if fill:
             self.renderer.fill((int(x), int(y), int(w), int(h)), color)
         else:
             self.renderer.draw_rect((int(x), int(y), int(w), int(h)), color)
 
-    def draw_text(self, text, x, y, font, color=C_TEXT, max_w=None, align="left"):
+    def _get_asset_tex(self, filename):
+        if filename in self.asset_cache:
+            return self.asset_cache[filename]
+        path = os.path.join(UI_ASSETS_DIR, filename)
+        if not os.path.isfile(path):
+            self.asset_cache[filename] = None
+            return None
+        try:
+            surf = sdlimage.IMG_Load(path.encode("utf-8"))
+            if not surf:
+                self.asset_cache[filename] = None
+                return None
+            tex = sdl2.ext.Texture(self.renderer, surf)
+            sdl2.SDL_FreeSurface(surf)
+            sdl2.SDL_SetTextureBlendMode(tex.tx, sdl2.SDL_BLENDMODE_BLEND)
+            self.asset_cache[filename] = tex
+            return tex
+        except Exception:
+            self.asset_cache[filename] = None
+            return None
+
+    def draw_asset(self, filename, x, y, w=None, h=None, color=None):
+        tex = self._get_asset_tex(filename)
+        if not tex:
+            return False
+        tw, th = tex.size
+        dw = int(w) if w is not None else tw
+        dh = int(h) if h is not None else th
+        if color is not None:
+            sdl2.SDL_SetTextureColorMod(tex.tx, color[0], color[1], color[2])
+            sdl2.SDL_SetTextureAlphaMod(tex.tx, color[3])
+        else:
+            sdl2.SDL_SetTextureColorMod(tex.tx, 255, 255, 255)
+            sdl2.SDL_SetTextureAlphaMod(tex.tx, 255)
+        self.renderer.copy(tex, dstrect=(int(x), int(y), dw, dh))
+        return True
+
+    def draw_icon(self, name, x, y, size=18, color=None):
+        col = color if color is not None else self.pal["text"]
+        return self.draw_asset(f"ic_{name}.png", x, y, size, size, color=col)
+
+    def _measure_text(self, text, font):
+        text = str(text or "")
+        if not text:
+            return 0, 0
+        key = (id(font), text)
+        tex = self.text_cache.get(key)
+        if tex is None:
+            if len(self.text_cache) > 512:
+                self.text_cache.clear()
+            surf = font.render_text(text)
+            if not surf:
+                return len(text) * 8, 16
+            tex = sdl2.ext.Texture(self.renderer, surf)
+            sdl2.SDL_FreeSurface(surf)
+            sdl2.SDL_SetTextureBlendMode(tex.tx, sdl2.SDL_BLENDMODE_BLEND)
+            self.text_cache[key] = tex
+        return tex.size
+
+    def draw_text(self, text, x, y, font, color=None, max_w=None, align="left"):
         text = str(text or "")
         if not text:
             return
-        key = (text, id(font), color, max_w)
-        tex, tw, th = self.text_cache.get(key, (None, 0, 0))
+        col = color if color is not None else self.pal["text"]
+        disp = text
+        if max_w:
+            tw, _ = self._measure_text(disp, font)
+            if tw > max_w:
+                while len(disp) > 3:
+                    disp = disp[:-1]
+                    tw, _ = self._measure_text(disp + "…", font)
+                    if tw <= max_w:
+                        break
+                disp = disp + "…"
+        key = (id(font), disp)
+        tex = self.text_cache.get(key)
         if tex is None:
-            disp = text
-            surf = font.render_text(disp)
-            if max_w and surf.w > max_w:
-                while len(disp) > 3 and surf.w > max_w:
-                    disp = disp[:-2]
-                    sdl2.SDL_FreeSurface(surf)
-                    surf = font.render_text(disp + "…")
-            tex = sdl2.ext.Texture(self.renderer, surf)
-            tw, th = surf.w, surf.h
-            sdl2.SDL_FreeSurface(surf)
-            sdl2.SDL_SetTextureColorMod(tex.tx, color[0], color[1], color[2])
-            sdl2.SDL_SetTextureAlphaMod(tex.tx, color[3])
             if len(self.text_cache) > 512:
                 self.text_cache.clear()
-            self.text_cache[key] = (tex, tw, th)
+            surf = font.render_text(disp)
+            if not surf:
+                return
+            tex = sdl2.ext.Texture(self.renderer, surf)
+            sdl2.SDL_FreeSurface(surf)
+            sdl2.SDL_SetTextureBlendMode(tex.tx, sdl2.SDL_BLENDMODE_BLEND)
+            self.text_cache[key] = tex
+        sdl2.SDL_SetTextureColorMod(tex.tx, col[0], col[1], col[2])
+        sdl2.SDL_SetTextureAlphaMod(tex.tx, col[3])
+        tw, th = tex.size
         dx = int(x)
         if align == "center":
             dx = int(x - tw // 2)
@@ -1025,15 +1269,14 @@ class TemasTrimuiApp:
             dx = int(x - tw)
         self.renderer.copy(tex, dstrect=(dx, int(y), tw, th))
 
-    def draw_text_wrapped(self, text, x, y, font, color=C_TEXT, max_w=520, max_lines=3, line_h=24):
+    def draw_text_wrapped(self, text, x, y, font, color=None, max_w=520, max_lines=3, line_h=24):
+        col = color if color is not None else self.pal["text"]
         words = str(text or "").split()
         lines = []
         cur = ""
         for word in words:
             test = (cur + " " + word).strip()
-            surf = font.render_text(test)
-            w_px = surf.w
-            sdl2.SDL_FreeSurface(surf)
+            w_px, _ = self._measure_text(test, font)
             if w_px <= max_w or not cur:
                 cur = test
             else:
@@ -1044,14 +1287,13 @@ class TemasTrimuiApp:
         if cur and len(lines) < max_lines:
             lines.append(cur)
         for i, ln in enumerate(lines):
-            self.draw_text(ln, x, y + i * line_h, font, color, max_w=max_w)
+            self.draw_text(ln, x, y + i * line_h, font, col, max_w=max_w)
 
     def _get_preview_texture(self, item):
         tid = item["id"]
         if tid in self.preview_cache:
             return self.preview_cache[tid]
 
-        # 1) Local bundled preview
         local_rel = item.get("local_preview")
         candidates = []
         if local_rel:
@@ -1071,7 +1313,6 @@ class TemasTrimuiApp:
                 except Exception:
                     pass
 
-        # 2) Background download if preview_url is present
         purl = str(item.get("preview_url") or "").strip()
         if purl and tid not in self.preview_pending:
             self.preview_pending.add(tid)
@@ -1096,192 +1337,442 @@ class TemasTrimuiApp:
 
     # --- Screens ---
     def render_topbar(self):
-        self.draw_rect(0, 0, W, 74, C_TOPBAR)
-        self.draw_rect(0, 73, W, 2, C_ACCENT)
+        p = self.pal
+        # Topbar backdrop & bottom separator
+        self.draw_rect(0, 0, W, 90, p["topbar"])
+        self.draw_rect(0, 90, W, 1, p["topbar_line"])
 
-        # Logo badge
-        self.draw_rect(22, 14, 46, 46, C_CRIMSON)
-        self.draw_rect(22, 14, 46, 46, C_ACCENT, fill=False)
-        self.draw_text("TT", 45, 25, self.font_md, C_TEXT, align="center")
+        # App Logo + Title + SD Free + Version
+        if not self.draw_asset("logo_tt.png", 28, 20, 48, 48):
+            self.draw_rounded_rect(28, 20, 48, 48, 12, p["crimson"])
+            self.draw_text("TT", 52, 32, self.font_md, WHITE, align="center")
 
-        self.draw_text("Temas Trimui", 82, 12, self.font_lg, C_TEXT)
-        gb = free_sd_gb()
+        self.draw_text("Temas Trimui", 88, 17, self.font_title, p["text"])
+        self._fill_rounded_raw(90, 56, 8, 8, 4, p["green"] if self.sd_free_gb > 1 else p["yellow"])
         self.draw_text(
-            f"SD livre: {gb:.1f} GB  •  v{APP_VERSION}",
-            82,
-            43,
+            f"SD Livre: {self.sd_free_gb:.1f} GB  |  v{APP_VERSION}",
+            105,
+            51,
             self.font_sm,
-            C_GREEN if gb > 1 else C_YELLOW,
+            p["muted"],
         )
 
-        # Nav pills
-        nav_labels = ["Catalogo", "Baixados", "Atualizar", "Creditos"]
-        bx = 730
-        for i, lbl in enumerate(nav_labels):
-            bw = 124
-            active = (
-                (i == 0 and self.tab == "CATALOG")
-                or (i == 1 and self.tab == "INSTALLED")
-            )
+        # System status row (top-right above Gear)
+        status_x_right = 1248
+        self.draw_text(self.clock_str, status_x_right, 8, self.font_md, p["text"], align="right")
+        clock_w, _ = self._measure_text(self.clock_str, self.font_md)
+        bat_right = status_x_right - clock_w - 14
+        # Battery icon (24x13)
+        bat_x, bat_y = bat_right - 26, 12
+        bat_col = p["green"] if (self.battery_pct is None or self.battery_pct > 20) else p["red"]
+        self.draw_rounded_rect(bat_x, bat_y, 22, 13, 3, p["topbar"], border_color=p["muted"], border_thickness=1)
+        self.draw_rect(bat_x + 22, bat_y + 4, 2, 5, p["muted"])
+        fill_pct = (self.battery_pct / 100.0) if self.battery_pct is not None else 0.92
+        fill_w = max(2, int(16 * fill_pct))
+        self.draw_rect(bat_x + 3, bat_y + 3, fill_w, 7, bat_col)
+        if self.battery_pct is not None:
+            pct_str = f"{self.battery_pct}%"
+            self.draw_text(pct_str, bat_x - 6, 9, self.font_sm, p["text"], align="right")
+            pw_txt, _ = self._measure_text(pct_str, self.font_sm)
+            wifi_x = bat_x - 6 - pw_txt - 24
+        else:
+            wifi_x = bat_x - 24
+        wifi_col = p["text"] if self.wifi_ok else p["muted"]
+        self.draw_icon("wifi", wifi_x, 9, 18, color=wifi_col)
+
+        # Nav Pills
+        nav_items = [
+            ("Catálogo", "grid", 134),
+            ("Baixados", "download", 136),
+            ("Atualizar", "refresh", 134),
+            ("Créditos", "info", 128),
+        ]
+        bx = 468
+        by = 38
+        bh = 38
+        for i, (lbl, icon_nm, bw) in enumerate(nav_items):
+            active = (i == 0 and self.tab == "CATALOG") or (i == 1 and self.tab == "INSTALLED")
             focused = self.focus_area == "NAV" and self.nav_idx == i
-            bg = C_CRIMSON if focused else (C_CARD_SEL if active else C_BADGE)
-            border = C_ACCENT if focused else (C_ACCENT_BLUE if active else C_BORDER)
-            self.draw_rect(bx, 18, bw, 38, bg)
-            self.draw_rect(bx, 18, bw, 38, border, fill=False)
-            self.draw_text(lbl, bx + bw // 2, 27, self.font_sm, C_TEXT, align="center")
+            if active:
+                if focused:
+                    self._fill_rounded_raw(bx - 2, by - 2, bw + 4, bh + 4, 13, p["pill_focus_border"])
+                if not self.draw_asset("pill_nav_purple.png", bx, by, bw, bh):
+                    self.draw_rounded_rect(bx, by, bw, bh, 11, p["accent"])
+                # Glow indicator bar on topbar bottom line
+                self.draw_rounded_rect(bx + (bw - 52) // 2, 88, 52, 4, 2, p["accent"])
+                fg = WHITE
+            else:
+                bcol = p["pill_focus_border"] if focused else p["pill_border"]
+                bth = 2 if focused else 1
+                self.draw_rounded_rect(bx, by, bw, bh, 11, p["pill_bg"], border_color=bcol, border_thickness=bth)
+                fg = p["text"]
+            self.draw_icon(icon_nm, bx + 16, by + 10, 18, color=fg)
+            self.draw_text(lbl, bx + 42, by + 8, self.font_sm, fg)
             bx += bw + 12
 
-        # Status bar under topbar
-        self.draw_rect(0, 75, W, 36, (14, 17, 25, 255))
-        self.draw_text(self.status_msg, 28, 84, self.font_sm, C_ACCENT, max_w=720)
-        self.draw_text(
-            "Desenvolvido por Rhuan Felipe  •  ig: @rhuanfelipee",
-            W - 28,
-            84,
-            self.font_sm,
-            C_MUTED,
-            align="right",
-        )
+        # Gear button (Modo de Aparência)
+        gx, gy, gw, gh = 1196, 38, 52, 38
+        gear_focused = (self.focus_area == "NAV" and self.nav_idx == 4) or self.state == "APPEARANCE_MENU"
+        g_border = p["accent"] if gear_focused else p["pill_border"]
+        g_bg = p["btn_custom"] if self.state == "APPEARANCE_MENU" else p["pill_bg"]
+        self.draw_rounded_rect(gx, gy, gw, gh, 11, g_bg, border_color=g_border, border_thickness=2 if gear_focused else 1)
+        self.draw_icon("gear", gx + 16, gy + 9, 20, color=p["accent_bright"] if gear_focused else p["text"])
+
+    def render_subheader(self):
+        p = self.pal
+        self.draw_icon("palette", 58, 108, 28, color=p["accent"])
+        title = "Catálogo de Temas" if self.tab == "CATALOG" else "Temas Baixados"
+        self.draw_text(title, 96, 103, self.font_title, p["text"])
+        sub = "Escolha, baixe e personalize o visual do seu Trimui Smart Pro"
+        if time.time() < self.status_until and self.status_msg:
+            sub = self.status_msg
+        self.draw_text(sub, 96, 137, self.font_sm, p["muted"], max_w=720)
+
+        # Right author credit
+        author_txt = "Desenvolvido por Rhuan Felipe"
+        aw, _ = self._measure_text(author_txt, self.font_sm)
+        self.draw_icon("user", 1220 - aw - 24, 116, 16, color=p["muted"])
+        self.draw_text(author_txt, 1220, 115, self.font_sm, p["muted"], align="right")
 
     def render_list(self):
+        p = self.pal
+        self.render_subheader()
+
         if not self.themes:
+            self.draw_rounded_rect(310, 240, 660, 210, 18, p["card"], border_color=p["card_border"], border_thickness=1)
+            self.draw_icon("palette", W // 2 - 20, 272, 40, color=p["accent"])
             self.draw_text(
                 "Nenhum tema baixado ainda." if self.tab == "INSTALLED" else "Nenhum tema encontrado.",
                 W // 2,
-                300,
+                326,
                 self.font_lg,
-                C_TEXT,
+                p["text"],
                 align="center",
             )
             self.draw_text(
-                "Volte para 'Catalogo' e instale o tema Assassin's Creed!",
+                "Volte para 'Catálogo' e baixe seu tema favorito!",
                 W // 2,
-                345,
-                self.font_md,
-                C_MUTED,
+                366,
+                self.font_reg,
+                p["muted"],
                 align="center",
             )
-            self.render_footer("[A] Selecionar   [B] Sair")
+            self.render_footer_bar(
+                [("pad_a", "A", "Selecionar"), ("pad_b", "B", "Sair")]
+            )
             return
 
-        card_w, card_h = 386, 258
-        gap_x, gap_y = 24, 22
+        # Left / Right circular arrows
+        arrow_sprite = "arrow_circle_dark.png" if self.appearance == "dark" else "arrow_circle_light.png"
+        has_prev = self.idx > 0
+        has_next = self.idx + 1 < len(self.themes)
+        self.draw_asset(arrow_sprite, 14, 344, 38, 38)
+        self.draw_icon("chevron_left", 23, 353, 20, color=p["text"] if has_prev else p["muted"])
+        self.draw_asset(arrow_sprite, 1228, 344, 38, 38)
+        self.draw_icon("chevron_right", 1237, 353, 20, color=p["text"] if has_next else p["muted"])
+
+        # 3-Card Carousel
+        card_w, card_h = 368, 376
+        gap_x = 24
         start_x = (W - (self.grid_cols * card_w + (self.grid_cols - 1) * gap_x)) // 2
-        start_y = 132
+        start_y = 176
+        glow_sprite = "card_glow_dark.png" if self.appearance == "dark" else "card_glow_light.png"
 
         for slot in range(self.visible_cards):
             item_i = self.scroll + slot
             if item_i >= len(self.themes):
                 break
             item = self.themes[item_i]
-            row = slot // self.grid_cols
-            col = slot % self.grid_cols
-            cx = start_x + col * (card_w + gap_x)
-            cy = start_y + row * (card_h + gap_y)
+            cx = start_x + slot * (card_w + gap_x)
+            cy = start_y
             selected = self.focus_area == "GRID" and item_i == self.idx
 
-            self.draw_rect(cx, cy, card_w, card_h, C_CARD_SEL if selected else C_CARD)
-            self.draw_rect(cx, cy, card_w, card_h, C_ACCENT if selected else C_BORDER, fill=False)
+            # Card surface
+            bg_c = p["card_sel"] if selected else p["card"]
             if selected:
-                self.draw_rect(cx + 1, cy + 1, card_w - 2, card_h - 2, C_ACCENT, fill=False)
+                self.draw_rounded_rect(cx, cy, card_w, card_h, 18, bg_c)
+                self.draw_asset(glow_sprite, cx - 14, cy - 14, card_w + 28, card_h + 28)
+            else:
+                self.draw_rounded_rect(cx, cy, card_w, card_h, 18, bg_c, border_color=p["card_border"], border_thickness=1)
 
-            # Preview area (16:9)
-            px, py, pw, ph = cx + 10, cy + 10, card_w - 20, 168
-            self.draw_rect(px, py, pw, ph, (16, 18, 24, 255))
+            # Preview 16:9
+            px, py, pw, ph = cx + 12, cy + 12, 344, 194
+            self.draw_rect(px + 2, py + 2, pw - 4, ph - 4, (14, 12, 28, 255))
             tex = self._get_preview_texture(item)
             if tex:
                 self.renderer.copy(tex, dstrect=(px, py, pw, ph))
             else:
-                self.draw_text("SEM PREVIEW", px + pw // 2, py + ph // 2 - 10, self.font_sm, C_MUTED, align="center")
+                self.draw_text("SEM PREVIEW", px + pw // 2, py + ph // 2 - 10, self.font_sm, p["muted"], align="center")
 
-            # Status pill overlay
+            mask_name = f"preview_mask_{self.appearance}{'_sel' if selected else ''}.png"
+            self.draw_asset(mask_name, px, py, pw, ph)
+
+            # Status Badge Pill (top-right inside preview)
             st = self.get_theme_status(item)
+            is_active = st == "INSTALLED" and self.is_theme_active(item)
             if st == "UPDATE":
-                pill_bg, pill_txt = C_YELLOW, "ATUALIZAR"
-                pill_fg = (12, 15, 22, 255)
-            elif st == "INSTALLED" and self.is_theme_active(item):
-                pill_bg, pill_txt = C_GREEN, "ATIVO"
-                pill_fg = (12, 15, 22, 255)
+                self.draw_asset("badge_atualizar.png", px + pw - 124, py + 10, 114, 28)
+                self.draw_icon("refresh", px + pw - 115, py + 16, 15, color=(18, 12, 6, 255))
+                self.draw_text("ATUALIZAR", px + pw - 95, py + 15, self.font_xs, (18, 12, 6, 255))
+            elif is_active:
+                self.draw_asset("badge_ativo.png", px + pw - 112, py + 10, 102, 28)
+                self.draw_icon("check", px + pw - 100, py + 16, 15, color=WHITE)
+                self.draw_text("ATIVO", px + pw - 78, py + 15, self.font_xs, WHITE)
             elif st == "INSTALLED":
-                pill_bg, pill_txt = C_GREEN_DARK, "BAIXADO"
-                pill_fg = C_GREEN
+                self.draw_asset("badge_baixado.png", px + pw - 118, py + 10, 108, 28)
+                self.draw_icon("download", px + pw - 108, py + 16, 15, color=WHITE)
+                self.draw_text("BAIXADO", px + pw - 88, py + 15, self.font_xs, WHITE)
             elif st == "LOCAL":
-                pill_bg, pill_txt = C_CRIMSON, "BAIXAR"
-                pill_fg = C_TEXT
+                self.draw_asset("badge_baixar.png", px + pw - 112, py + 10, 102, 28)
+                self.draw_icon("download", px + pw - 101, py + 16, 15, color=WHITE)
+                self.draw_text("BAIXAR", px + pw - 80, py + 15, self.font_xs, WHITE)
             else:
-                pill_bg, pill_txt = C_ACCENT_BLUE, "NOVO"
-                pill_fg = C_TEXT
-            self.draw_rect(px + pw - 106, py + 8, 98, 26, pill_bg)
-            self.draw_text(pill_txt, px + pw - 57, py + 12, self.font_sm, pill_fg, align="center")
+                self.draw_asset("badge_novo.png", px + pw - 104, py + 10, 94, 28)
+                self.draw_icon("download", px + pw - 93, py + 16, 15, color=WHITE)
+                self.draw_text("NOVO", px + pw - 72, py + 15, self.font_xs, WHITE)
 
-            # Text info
-            self.draw_text(item.get("name", item["id"]), cx + 14, cy + 188, self.font_md, C_TEXT, max_w=card_w - 28)
+            # Theme Title Row
+            self.draw_icon("gamepad", cx + 15, cy + 221, 18, color=p["accent_bright"] if selected else p["muted"])
+            self.draw_text(item.get("name", item["id"]), cx + 40, cy + 217, self.font_md, p["text"], max_w=314)
+
+            # Metadata Row (version | size | author)
             ver = item.get("version", "1.0.0")
             sz = item.get("size_mb", 0)
             author = item.get("author", "Rhuan Felipe")
-            self.draw_text(
-                f"v{ver}  •  {sz:.2f} MB  •  {author}",
-                cx + 14,
-                cy + 220,
-                self.font_sm,
-                C_MUTED,
-                max_w=card_w - 28,
-            )
+            my = cy + 253
+            mx = cx + 15
+            self.draw_icon("layers", mx, my + 2, 14, color=p["muted"])
+            v_str = f"v{ver}"
+            self.draw_text(v_str, mx + 19, my, self.font_xs, p["muted"])
+            vw, _ = self._measure_text(v_str, self.font_xs)
+            mx += 19 + vw + 10
+            self.draw_text("|", mx, my, self.font_xs, p["card_divider"])
+            mx += 12
+            self.draw_icon("box", mx, my + 2, 14, color=p["muted"])
+            s_str = f"{sz:.2f} MB"
+            self.draw_text(s_str, mx + 19, my, self.font_xs, p["muted"])
+            sw_txt, _ = self._measure_text(s_str, self.font_xs)
+            mx += 19 + sw_txt + 10
+            self.draw_text("|", mx, my, self.font_xs, p["card_divider"])
+            mx += 12
+            self.draw_icon("user", mx, my + 2, 14, color=p["muted"])
+            self.draw_text(author, mx + 19, my, self.font_xs, p["muted"], max_w=(cx + card_w - 14) - (mx + 19))
 
-        self.render_footer("Cima: Menu   •   [A] Abrir tema   •   [X] Atualizar catalogo   •   [SELECT] Creditos   •   [B] Sair")
+            # Divider line
+            self.draw_rect(cx + 14, cy + 286, card_w - 28, 1, p["card_divider"])
+
+            # Bottom two action buttons
+            by = cy + 306
+            bw_btn = 164
+            bh_btn = 42
+            lx = cx + 14
+            rx = cx + 190
+            view_focus = selected and self.card_btn == "VIEW"
+            prim_focus = selected and self.card_btn == "PRIMARY"
+
+            # Left button: Visualizar
+            self.draw_rounded_rect(
+                lx, by, bw_btn, bh_btn, 11,
+                p["btn_sec"],
+                border_color=p["btn_sec_focus"] if view_focus else p["btn_sec_border"],
+                border_thickness=2 if view_focus else 1,
+            )
+            self.draw_icon("eye", lx + 26, by + 12, 18, color=p["text"])
+            self.draw_text("Visualizar", lx + 52, by + 10, self.font_sm, p["text"])
+
+            # Right button: Personalizar / Aplicar / Atualizar / Baixar
+            if is_active:
+                self.draw_rounded_rect(
+                    rx, by, bw_btn, bh_btn, 11,
+                    p["btn_custom"],
+                    border_color=p["btn_sec_focus"] if prim_focus else p["btn_custom_border"],
+                    border_thickness=2 if prim_focus else 1,
+                )
+                self.draw_icon("gear", rx + 20, by + 12, 18, color=p["accent_bright"])
+                self.draw_text("Personalizar", rx + 44, by + 10, self.font_sm, p["text"])
+            elif st == "INSTALLED":
+                if prim_focus:
+                    self._fill_rounded_raw(rx - 2, by - 2, bw_btn + 4, bh_btn + 4, 13, p["pill_focus_border"])
+                if not self.draw_asset("btn_purple_164.png", rx, by, bw_btn, bh_btn):
+                    self.draw_rounded_rect(rx, by, bw_btn, bh_btn, 11, p["accent"])
+                self.draw_icon("check", rx + 36, by + 12, 18, color=WHITE)
+                self.draw_text("Aplicar", rx + 62, by + 10, self.font_sm, WHITE)
+            elif st == "UPDATE":
+                if prim_focus:
+                    self._fill_rounded_raw(rx - 2, by - 2, bw_btn + 4, bh_btn + 4, 13, p["pill_focus_border"])
+                if not self.draw_asset("btn_amber_164.png", rx, by, bw_btn, bh_btn):
+                    self.draw_rounded_rect(rx, by, bw_btn, bh_btn, 11, p["yellow"])
+                self.draw_icon("refresh", rx + 30, by + 12, 18, color=(18, 12, 6, 255))
+                self.draw_text("Atualizar", rx + 55, by + 10, self.font_sm, (18, 12, 6, 255))
+            else:
+                if prim_focus:
+                    self._fill_rounded_raw(rx - 2, by - 2, bw_btn + 4, bh_btn + 4, 13, p["pill_focus_border"])
+                if not self.draw_asset("btn_crimson_164.png", rx, by, bw_btn, bh_btn):
+                    self.draw_rounded_rect(rx, by, bw_btn, bh_btn, 11, p["crimson"])
+                self.draw_icon("download", rx + 36, by + 12, 18, color=WHITE)
+                self.draw_text("Baixar", rx + 62, by + 10, self.font_sm, WHITE)
+
+        # Pagination dots
+        total_items = len(self.themes)
+        if total_items <= 10:
+            dot_count = total_items
+            active_dot = self.idx
+        else:
+            dot_count = (total_items + self.visible_cards - 1) // self.visible_cards
+            active_dot = self.idx // self.visible_cards
+        dot_y = 582
+        dot_gap = 14
+        dots_w = (dot_count - 1) * dot_gap + 22
+        dx = (W - dots_w) // 2
+        for di in range(dot_count):
+            if di == active_dot:
+                self._fill_rounded_raw(dx, dot_y, 20, 10, 5, p["accent"])
+                dx += 20 + dot_gap
+            else:
+                self._fill_rounded_raw(dx, dot_y, 10, 10, 5, p["dot_inactive"])
+                dx += 10 + dot_gap
+
+        # Contextual footer bar
+        cur = self.themes[self.idx]
+        cur_st = self.get_theme_status(cur)
+        if self.card_btn == "VIEW":
+            a_hint = "Visualizar tema"
+        elif cur_st == "UPDATE":
+            a_hint = "Atualizar tema"
+        elif cur_st == "INSTALLED" and self.is_theme_active(cur):
+            a_hint = "Personalizar tema"
+        elif cur_st == "INSTALLED":
+            a_hint = "Aplicar tema"
+        else:
+            a_hint = "Baixar tema"
+
+        self.render_footer_bar(
+            [
+                ("pad_a", "A", a_hint),
+                ("pad_x", "X", "Atualizar catálogo"),
+                ("pad_y", "Y", "Personalizar"),
+                ("pad_sel", "≡", "(SELECT) Créditos"),
+                ("pad_b", "B", "Sair"),
+            ]
+        )
+
+    def render_appearance_dropdown(self):
+        p = self.pal
+        # Floating glass panel anchored under top-right gear button
+        dx, dy, dw, dh = 964, 86, 286, 174
+        self.draw_rounded_rect(dx, dy, dw, dh, 16, p["dropdown"], border_color=p["accent"], border_thickness=1)
+
+        # Header
+        self.draw_icon("sun", dx + 18, dy + 16, 18, color=p["accent_bright"])
+        self.draw_text("Modo de Aparência", dx + 44, dy + 14, self.font_md, p["text"])
+        self.draw_rect(dx + 14, dy + 46, dw - 28, 1, p["card_divider"])
+
+        options = [
+            ("dark", "Modo Dark", "moon"),
+            ("light", "Modo Light", "sun"),
+        ]
+        oy = dy + 58
+        for i, (mode_key, label, ic_name) in enumerate(options):
+            is_cur = self.appearance == mode_key
+            is_foc = self.appearance_cursor == i
+            row_bg = p["dropdown_item_active"] if is_cur else p["dropdown_item"]
+            row_bd = p["accent"] if is_foc else p["card_border"]
+            self.draw_rounded_rect(dx + 14, oy, dw - 28, 46, 12, row_bg, border_color=row_bd, border_thickness=2 if is_foc else 1)
+            self.draw_icon(ic_name, dx + 28, oy + 13, 20, color=p["accent_bright"] if is_cur else p["muted"])
+            self.draw_text(label, dx + 58, oy + 12, self.font_sm, p["text"])
+            # Radio / Checkmark circle on right
+            cx = dx + dw - 44
+            cy = oy + 12
+            if is_cur:
+                self._fill_rounded_raw(cx, cy, 22, 22, 11, p["accent"])
+                self.draw_icon("check", cx + 4, cy + 4, 14, color=WHITE)
+            else:
+                self.draw_rounded_rect(cx, cy, 22, 22, 11, row_bg, border_color=p["muted"], border_thickness=1)
+            oy += 54
+
+        self.render_footer_bar(
+            [
+                ("pad_a", "A", "Aplicar aparência"),
+                ("pad_b", "B", "Fechar"),
+            ]
+        )
 
     def render_detail(self):
         if not self.themes:
             self.state = "LIST"
             return
+        p = self.pal
         item = self.themes[self.idx]
         st = self.get_theme_status(item)
         inst = self.installed.get(item["id"])
+        is_active = st == "INSTALLED" and self.is_theme_active(item)
 
-        # Dim background
-        self.draw_rect(60, 128, W - 120, 520, C_PANEL)
-        self.draw_rect(60, 128, W - 120, 520, C_ACCENT, fill=False)
+        self.draw_rect(0, 91, W, H - 91, p["modal_dim"])
+
+        mx, my, mw, mh = 58, 116, W - 116, 506
+        self.draw_rounded_rect(mx, my, mw, mh, 20, p["modal"], border_color=p["modal_border"], border_thickness=2)
 
         # Preview left
-        px, py, pw, ph = 94, 162, 512, 288
-        self.draw_rect(px, py, pw, ph, (10, 12, 16, 255))
+        px, py, pw, ph = 90, 150, 512, 288
+        self.draw_rect(px + 2, py + 2, pw - 4, ph - 4, (12, 10, 24, 255))
         tex = self._get_preview_texture(item)
         if tex:
             self.renderer.copy(tex, dstrect=(px, py, pw, ph))
-        self.draw_rect(px, py, pw, ph, C_BORDER, fill=False)
+        self.draw_asset(f"detail_mask_{self.appearance}.png", px, py, pw, ph)
+
+        # Status badge in detail preview
+        if is_active:
+            self.draw_asset("badge_ativo.png", px + pw - 114, py + 12, 102, 28)
+            self.draw_icon("check", px + pw - 102, py + 18, 15, color=WHITE)
+            self.draw_text("ATIVO", px + pw - 80, py + 17, self.font_xs, WHITE)
+        elif st == "INSTALLED":
+            self.draw_asset("badge_baixado.png", px + pw - 120, py + 12, 108, 28)
+            self.draw_icon("download", px + pw - 110, py + 18, 15, color=WHITE)
+            self.draw_text("BAIXADO", px + pw - 90, py + 17, self.font_xs, WHITE)
 
         # Details right
-        rx = 640
-        self.draw_text(item.get("name", item["id"]), rx, 162, self.font_xl, C_TEXT, max_w=540)
-        self.draw_text(f"Autor: {item.get('author', 'Rhuan Felipe')}", rx, 206, self.font_md, C_ACCENT)
-        src_label = "Embutido no app (offline)" if item.get("_source") == "local" and not item.get("download_url") else "Repositorio GitHub"
-        self.draw_text(
-            f"Versao: v{item.get('version', '1.0.0')}   •   Tamanho: {item.get('size_mb', 0):.2f} MB",
-            rx,
-            240,
-            self.font_sm,
-            C_MUTED,
+        rx = 634
+        self.draw_text(item.get("name", item["id"]), rx, 148, self.font_xl, p["text"], max_w=554)
+        self.draw_icon("user", rx, 195, 16, color=p["accent"])
+        self.draw_text(f"Autor: {item.get('author', 'Rhuan Felipe')}", rx + 24, 192, self.font_md, p["accent_bright"])
+
+        src_label = (
+            "Embutido no app (offline)"
+            if item.get("_source") == "local" and not item.get("download_url")
+            else "Repositório GitHub"
         )
-        self.draw_text(f"Origem: {src_label}", rx, 266, self.font_sm, C_MUTED)
+        self.draw_icon("layers", rx, 232, 15, color=p["muted"])
+        self.draw_text(
+            f"Versão: v{item.get('version', '1.0.0')}   •   Tamanho: {item.get('size_mb', 0):.2f} MB",
+            rx + 22,
+            230,
+            self.font_sm,
+            p["muted"],
+        )
+        self.draw_icon("box", rx, 258, 15, color=p["muted"])
+        self.draw_text(f"Origem: {src_label}", rx + 22, 256, self.font_sm, p["muted"])
+
         if inst:
+            self.draw_icon("check", rx, 286, 15, color=p["green"])
             self.draw_text(
                 f"Instalado: v{inst.get('version', '?')} em Themes/{inst.get('folder_name', '')}",
-                rx,
-                292,
+                rx + 22,
+                284,
                 self.font_sm,
-                C_GREEN,
-                max_w=540,
+                p["green"],
+                max_w=530,
             )
 
+        self.draw_rect(rx, 316, 550, 1, p["card_divider"])
         self.draw_text_wrapped(
             item.get("description", "Tema personalizado para Trimui Smart Pro."),
             rx,
-            334,
-            self.font_md,
-            C_TEXT,
-            max_w=540,
+            330,
+            self.font_reg,
+            p["text"],
+            max_w=550,
             max_lines=4,
-            line_h=26,
+            line_h=24,
         )
 
         notes = item.get("notes")
@@ -1289,137 +1780,168 @@ class TemasTrimuiApp:
             self.draw_text_wrapped(
                 f"Novidades: {notes}",
                 rx,
-                448,
+                438,
                 self.font_sm,
-                C_YELLOW,
-                max_w=540,
+                p["yellow"],
+                max_w=550,
                 max_lines=2,
-                line_h=22,
+                line_h=20,
             )
 
-        # Action buttons at bottom of modal
-        by = 540
+        # Action buttons
+        by = 532
+        bh = 52
         if st == "UPDATE":
-            self.draw_rect(94, by, 320, 56, C_YELLOW)
-            self.draw_text("[A] Atualizar agora", 254, by + 17, self.font_md, (12, 15, 22, 255), align="center")
-            self.draw_rect(438, by, 260, 56, C_BADGE)
-            self.draw_text("[B] Agora nao", 568, by + 17, self.font_md, C_TEXT, align="center")
+            self.draw_rounded_rect(90, by, 300, bh, 12, p["yellow"])
+            self.draw_text("[A] Atualizar agora", 240, by + 15, self.font_md, (18, 12, 6, 255), align="center")
+            self.draw_rounded_rect(410, by, 240, bh, 12, p["btn_sec"], border_color=p["btn_sec_border"], border_thickness=1)
+            self.draw_text("[B] Agora não", 530, by + 15, self.font_md, p["text"], align="center")
         elif st == "INSTALLED":
-            is_active = self.is_theme_active(item)
-            a_bg = C_CRIMSON if is_active else C_GREEN
-            a_fg = C_TEXT if is_active else (12, 15, 22, 255)
-            a_border = C_YELLOW if is_active else C_GREEN
+            a_bg = p["crimson"] if is_active else p["green"]
             a_lbl = "[A] Desativar tema" if is_active else "[A] Ativar tema"
-            self.draw_rect(94, by, 260, 56, a_bg)
-            self.draw_rect(94, by, 260, 56, a_border, fill=False)
-            self.draw_text(a_lbl, 224, by + 17, self.font_md, a_fg, align="center")
-            self.draw_rect(374, by, 220, 56, C_BADGE)
-            self.draw_rect(374, by, 220, 56, C_ACCENT, fill=False)
-            self.draw_text("[X] Reinstalar", 484, by + 17, self.font_md, C_ACCENT, align="center")
-            self.draw_rect(614, by, 210, 56, C_CRIMSON)
-            self.draw_text("[Y] Remover", 719, by + 17, self.font_md, C_TEXT, align="center")
-            self.draw_rect(844, by, 180, 56, C_BADGE)
-            self.draw_text("[B] Voltar", 934, by + 17, self.font_md, C_TEXT, align="center")
-        else:
-            self.draw_rect(94, by, 340, 56, C_CRIMSON)
-            self.draw_rect(94, by, 340, 56, C_ACCENT, fill=False)
-            self.draw_text("[A] Baixar tema", 264, by + 17, self.font_md, C_TEXT, align="center")
-            self.draw_rect(458, by, 220, 56, C_BADGE)
-            self.draw_text("[B] Voltar", 568, by + 17, self.font_md, C_TEXT, align="center")
+            self.draw_rounded_rect(90, by, 260, bh, 12, a_bg)
+            self.draw_text(a_lbl, 220, by + 15, self.font_md, WHITE, align="center")
 
-        self.render_footer("Apos baixar, o tema aparece em Configuracoes -> Temas para voce escolher.")
+            self.draw_rounded_rect(370, by, 220, bh, 12, p["btn_custom"], border_color=p["accent"], border_thickness=1)
+            self.draw_text("[X] Reinstalar", 480, by + 15, self.font_md, p["accent_bright"], align="center")
+
+            self.draw_rounded_rect(610, by, 210, bh, 12, p["crimson"])
+            self.draw_text("[Y] Remover", 715, by + 15, self.font_md, WHITE, align="center")
+
+            self.draw_rounded_rect(840, by, 180, bh, 12, p["btn_sec"], border_color=p["btn_sec_border"], border_thickness=1)
+            self.draw_text("[B] Voltar", 930, by + 15, self.font_md, p["text"], align="center")
+        else:
+            self.draw_rounded_rect(90, by, 320, bh, 12, p["accent"])
+            self.draw_text("[A] Baixar e aplicar tema", 250, by + 15, self.font_md, WHITE, align="center")
+            self.draw_rounded_rect(430, by, 220, bh, 12, p["btn_sec"], border_color=p["btn_sec_border"], border_thickness=1)
+            self.draw_text("[B] Voltar", 540, by + 15, self.font_md, p["text"], align="center")
+
+        self.render_footer_bar(
+            [
+                ("pad_a", "A", "Confirmar ação"),
+                ("pad_b", "B", "Voltar ao catálogo"),
+            ]
+        )
 
     def render_progress(self):
-        self.draw_rect(220, 210, W - 440, 280, C_PANEL)
-        self.draw_rect(220, 210, W - 440, 280, C_ACCENT, fill=False)
-        self.draw_text("Instalando tema", W // 2, 245, self.font_xl, C_ACCENT, align="center")
-        self.draw_text(self.progress_title, W // 2, 292, self.font_lg, C_TEXT, align="center", max_w=760)
-        self.draw_text(self.progress_step, W // 2, 336, self.font_md, C_MUTED, align="center", max_w=760)
+        p = self.pal
+        self.draw_rect(0, 91, W, H - 91, p["modal_dim"])
+        self.draw_rounded_rect(220, 204, W - 440, 290, 20, p["modal"], border_color=p["accent"], border_thickness=2)
+        self.draw_text("Instalando tema", W // 2, 238, self.font_xl, p["accent_bright"], align="center")
+        self.draw_text(self.progress_title, W // 2, 286, self.font_lg, p["text"], align="center", max_w=760)
+        self.draw_text(self.progress_step, W // 2, 330, self.font_reg, p["muted"], align="center", max_w=760)
 
-        bar_x, bar_y, bar_w, bar_h = 280, 392, W - 560, 28
-        self.draw_rect(bar_x, bar_y, bar_w, bar_h, (32, 38, 52, 255))
-        fill_w = int(bar_w * max(0.0, min(1.0, self.progress_pct)))
-        if fill_w > 0:
-            self.draw_rect(bar_x, bar_y, fill_w, bar_h, C_CRIMSON)
-        self.draw_rect(bar_x, bar_y, bar_w, bar_h, C_ACCENT, fill=False)
-        self.draw_text(f"{int(self.progress_pct * 100)}%", W // 2, 434, self.font_md, C_TEXT, align="center")
+        bar_x, bar_y, bar_w, bar_h = 280, 384, W - 560, 28
+        self.draw_rounded_rect(bar_x, bar_y, bar_w, bar_h, 14, p["track"], border_color=p["card_border"], border_thickness=1)
+        fill_w = int((bar_w - 4) * max(0.0, min(1.0, self.progress_pct)))
+        if fill_w > 6:
+            self._fill_rounded_raw(bar_x + 2, bar_y + 2, fill_w, bar_h - 4, 12, p["accent"])
+        self.draw_text(f"{int(self.progress_pct * 100)}%", W // 2, 428, self.font_md, p["text"], align="center")
 
-    def render_message_modal(self, title, body, title_color, footer_hint):
-        self.draw_rect(200, 195, W - 400, 320, C_PANEL)
-        self.draw_rect(200, 195, W - 400, 320, title_color, fill=False)
-        self.draw_text(title, W // 2, 232, self.font_xl, title_color, align="center")
-        y = 294
+    def render_message_modal(self, title, body, title_color, hints):
+        p = self.pal
+        self.draw_rect(0, 91, W, H - 91, p["modal_dim"])
+        self.draw_rounded_rect(200, 190, W - 400, 330, 20, p["modal"], border_color=title_color, border_thickness=2)
+        self.draw_text(title, W // 2, 226, self.font_xl, title_color, align="center")
+        y = 288
         for line in str(body or "").split("\n"):
             if line.strip():
-                self.draw_text(line.strip(), W // 2, y, self.font_md, C_TEXT, align="center", max_w=780)
-            y += 30
-        self.render_footer(footer_hint)
+                self.draw_text(line.strip(), W // 2, y, self.font_reg, p["text"], align="center", max_w=780)
+            y += 29
+        self.render_footer_bar(hints)
 
     def render_credits(self):
-        self.draw_rect(180, 155, W - 360, 420, C_PANEL)
-        self.draw_rect(180, 155, W - 360, 420, C_ACCENT, fill=False)
-        self.draw_text("Creditos", W // 2, 190, self.font_xl, C_ACCENT, align="center")
-        self.draw_text("Temas Trimui", W // 2, 245, self.font_lg, C_TEXT, align="center")
+        p = self.pal
+        self.draw_rect(0, 91, W, H - 91, p["modal_dim"])
+        self.draw_rounded_rect(190, 148, W - 380, 440, 20, p["modal"], border_color=p["accent"], border_thickness=2)
+        self.draw_text("Créditos", W // 2, 182, self.font_xl, p["accent_bright"], align="center")
+        self.draw_text("Temas Trimui", W // 2, 236, self.font_lg, p["text"], align="center")
+        self.draw_text("Desenvolvido por Rhuan Felipe", W // 2, 282, self.font_lg, p["green"], align="center")
+        self.draw_text("Instagram: @rhuanfelipee", W // 2, 322, self.font_md, p["accent_bright"], align="center")
         self.draw_text(
-            "Desenvolvido por Rhuan Felipe",
+            "Loja e gerenciador de temas para Trimui Smart Pro (CrossMix / Stock OS).",
             W // 2,
-            290,
-            self.font_lg,
-            C_GREEN,
-            align="center",
-        )
-        self.draw_text("Instagram: @rhuanfelipee", W // 2, 330, self.font_md, C_ACCENT, align="center")
-        self.draw_text(
-            "Mesma base de creditos e padrao visual do app Baixar Port.",
-            W // 2,
-            378,
-            self.font_md,
-            C_MUTED,
+            372,
+            self.font_reg,
+            p["muted"],
             align="center",
         )
         self.draw_text(
-            "Tema inicial de teste: Assassin's Creed - Irmandade",
+            "Baseado na arquitetura visual e de entrada do app Baixar Port.",
             W // 2,
-            414,
-            self.font_md,
-            C_TEXT,
+            406,
+            self.font_reg,
+            p["muted"],
             align="center",
         )
         self.draw_text(
-            f"Versao do app: {APP_VERSION}",
+            f"Versão do app: {APP_VERSION}",
             W // 2,
-            462,
+            456,
             self.font_sm,
-            C_MUTED,
+            p["muted"],
             align="center",
         )
-        self.draw_text(
-            "Pressione [A] ou [B] para voltar",
-            W // 2,
-            518,
-            self.font_sm,
-            C_YELLOW,
-            align="center",
-        )
+        self.draw_text("Pressione [A] ou [B] para voltar", W // 2, 522, self.font_sm, p["yellow"], align="center")
+        self.render_footer_bar([("pad_a", "A", "Voltar"), ("pad_b", "B", "Fechar")])
 
-    def render_footer(self, text):
-        self.draw_rect(0, H - 46, W, 46, C_TOPBAR)
-        self.draw_rect(0, H - 46, W, 1, C_BORDER)
-        self.draw_text(text, W // 2, H - 31, self.font_sm, C_MUTED, align="center", max_w=W - 40)
+    def render_footer_bar(self, items):
+        p = self.pal
+        fx, fy, fw, fh = 28, 642, W - 56, 54
+        self.draw_rounded_rect(fx, fy, fw, fh, 16, p["footer"], border_color=p["footer_border"], border_thickness=1)
+
+        # Compute total width to center items cleanly
+        entries = []
+        total_w = 0
+        gap = 34
+        for badge_png, key_txt, lbl in items:
+            lw, _ = self._measure_text(lbl, self.font_sm)
+            ew = 26 + 10 + lw
+            entries.append((badge_png, key_txt, lbl, ew))
+            total_w += ew
+        total_w += gap * max(0, len(entries) - 1)
+
+        cx = (W - total_w) // 2
+        cy = fy + (fh - 26) // 2
+        for badge_png, key_txt, lbl, ew in entries:
+            if not self.draw_asset(f"{badge_png}.png", cx, cy, 26, 26):
+                self._fill_rounded_raw(cx, cy, 26, 26, 13, p["accent"])
+            if badge_png == "pad_sel":
+                self.draw_icon("menu", cx + 5, cy + 5, 16, color=WHITE)
+            else:
+                self.draw_text(key_txt, cx + 13, cy + 3, self.font_sm, WHITE, align="center")
+            self.draw_text(lbl, cx + 36, cy + 3, self.font_sm, p["text"])
+            cx += ew + gap
 
     def render(self):
-        self.renderer.clear(C_BG)
+        self._refresh_sys_info()
+        p = self.pal
+        self.renderer.clear(p["bg"])
+        self.draw_asset(f"bg_{self.appearance}.png", 0, 0, W, H)
+
         self.render_topbar()
-        if self.state == "LIST":
+        if self.state in ("LIST", "APPEARANCE_MENU"):
             self.render_list()
+            if self.state == "APPEARANCE_MENU":
+                self.render_appearance_dropdown()
         elif self.state == "DETAIL":
             self.render_detail()
         elif self.state == "PROGRESS":
             self.render_progress()
         elif self.state == "DONE":
-            self.render_message_modal("Concluido", self.done_msg, C_GREEN, "[A] ou [B] Continuar")
+            self.render_message_modal(
+                "Concluído",
+                self.done_msg,
+                p["green"],
+                [("pad_a", "A", "Continuar"), ("pad_b", "B", "Voltar")],
+            )
         elif self.state == "ERROR":
-            self.render_message_modal("Erro", self.error_msg, C_RED, "[A] ou [B] Voltar")
+            self.render_message_modal(
+                "Erro",
+                self.error_msg,
+                p["red"],
+                [("pad_a", "A", "Voltar"), ("pad_b", "B", "Fechar")],
+            )
         elif self.state == "CREDITS":
             self.render_credits()
         elif self.state == "CONFIRM_REMOVE":
@@ -1427,15 +1949,35 @@ class TemasTrimuiApp:
             self.render_message_modal(
                 "Remover tema?",
                 f"Deseja apagar '{item.get('name')}' de /mnt/SDCARD/Themes?",
-                C_YELLOW,
-                "[A] Sim, remover   •   [B] Cancelar",
+                p["yellow"],
+                [("pad_a", "A", "Sim, remover"), ("pad_b", "B", "Cancelar")],
             )
         self.renderer.present()
 
     # --- Input ---
+    def _trigger_card_primary(self, item):
+        st = self.get_theme_status(item)
+        if st == "INSTALLED":
+            if self.is_theme_active(item):
+                self.state = "DETAIL"
+            else:
+                self.activate_theme(item)
+        else:
+            self.start_install(item)
+
     def handle_action(self, act):
         print(f"[INPUT] state={self.state} focus={self.focus_area} act={act} idx={self.idx}", flush=True)
         if self.state == "PROGRESS":
+            return
+
+        if self.state == "APPEARANCE_MENU":
+            if act in ("UP", "DOWN"):
+                self.appearance_cursor = 1 - self.appearance_cursor
+            elif act == "A":
+                new_mode = "dark" if self.appearance_cursor == 0 else "light"
+                self._save_appearance(new_mode)
+            elif act in ("B", "START"):
+                self.state = "LIST"
             return
 
         if self.state in ("DONE", "ERROR", "CREDITS"):
@@ -1472,6 +2014,10 @@ class TemasTrimuiApp:
         if act == "SELECT":
             self.state = "CREDITS"
             return
+        if act == "START":
+            self.appearance_cursor = 0 if self.appearance == "dark" else 1
+            self.state = "APPEARANCE_MENU"
+            return
         if act == "X":
             self.reload_catalog(fetch_remote=bool(self.remote_url))
             return
@@ -1480,10 +2026,11 @@ class TemasTrimuiApp:
             if act == "LEFT":
                 self.nav_idx = max(0, self.nav_idx - 1)
             elif act == "RIGHT":
-                self.nav_idx = min(3, self.nav_idx + 1)
+                self.nav_idx = min(4, self.nav_idx + 1)
             elif act == "DOWN":
                 if self.themes:
                     self.focus_area = "GRID"
+                    self.card_btn = None
             elif act == "B":
                 self.running = False
             elif act == "A":
@@ -1499,11 +2046,28 @@ class TemasTrimuiApp:
                     self.reload_catalog(fetch_remote=bool(self.remote_url))
                 elif self.nav_idx == 3:
                     self.state = "CREDITS"
+                elif self.nav_idx == 4:
+                    self.appearance_cursor = 0 if self.appearance == "dark" else 1
+                    self.state = "APPEARANCE_MENU"
             return
 
         # GRID focus
         if act == "B":
             self.running = False
+        elif act == "Y" and self.themes:
+            self.state = "DETAIL"
+        elif self.card_btn in ("VIEW", "PRIMARY"):
+            if act == "LEFT":
+                self.card_btn = "VIEW"
+            elif act == "RIGHT":
+                self.card_btn = "PRIMARY"
+            elif act == "UP":
+                self.card_btn = None
+            elif act == "A" and self.themes:
+                if self.card_btn == "VIEW":
+                    self.state = "DETAIL"
+                else:
+                    self._trigger_card_primary(self.themes[self.idx])
         elif act == "LEFT":
             if self.idx > 0:
                 self.idx -= 1
@@ -1513,15 +2077,9 @@ class TemasTrimuiApp:
                 self.idx += 1
                 self._clamp_scroll()
         elif act == "UP":
-            if self.idx >= self.grid_cols:
-                self.idx -= self.grid_cols
-                self._clamp_scroll()
-            else:
-                self.focus_area = "NAV"
-        elif act == "DOWN":
-            if self.idx + self.grid_cols < len(self.themes):
-                self.idx += self.grid_cols
-                self._clamp_scroll()
+            self.focus_area = "NAV"
+        elif act == "DOWN" and self.themes:
+            self.card_btn = "PRIMARY"
         elif act == "L1":
             self.idx = max(0, self.idx - self.visible_cards)
             self._clamp_scroll()
@@ -1530,7 +2088,7 @@ class TemasTrimuiApp:
                 self.idx = min(len(self.themes) - 1, self.idx + self.visible_cards)
                 self._clamp_scroll()
         elif act == "A" and self.themes:
-            self.state = "DETAIL"
+            self._trigger_card_primary(self.themes[self.idx])
 
     def run(self):
         print(f"[INIT] Temas Trimui v{APP_VERSION} themes_dir={THEMES_DIR} themes={len(self.all_themes)}", flush=True)
@@ -1545,10 +2103,10 @@ class TemasTrimuiApp:
                 sdl2.SDL_Delay(33)
         finally:
             self.evdev.close()
-            # Release SDL2 textures before exiting to prevent GC segfault on Trimui
             try:
                 self.text_cache.clear()
                 self.preview_cache.clear()
+                self.asset_cache.clear()
             except Exception:
                 pass
             print("[EXIT] Saindo limpo.", flush=True)
