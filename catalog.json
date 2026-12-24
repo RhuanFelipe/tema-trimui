@@ -11,11 +11,12 @@
       "author": "Rhuan Felipe",
       "version": "1.0.21",
       "size_mb": 47.12,
-      "sha256": "6c628017b7490c49f3ea56d8326407f53552b74d824fb05be1ad82694f322aaf",
+      "sha256": "5bac998d88c0678922c3dbd6f3912314477a4fdabd4dfe8727cb4d142ddc634f",
       "description": "Tema UI (Cinzel + musica medieval CC-BY + adaga + popup Irmandade + Connor em Selecionados) + viloes, artefatos e artes oficiais 100% unicos nos sistemas visiveis. (36 fundos + 111 icones sincronizados 1-para-1).",
       "notes": "v1.0.21: Adicionado contorno preto fino nas letras dos icones + sombra reforçada e escurecimento inferior nos fundos para destaque maximo do texto branco.",
       "preview_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/previews/assassins-creed.jpg",
-      "download_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/themes/assassins-creed.zip"
+      "download_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/themes/assassins-creed.zip",
+      "size_bytes": 49031221
     },
     {
       "id": "super-mario",
