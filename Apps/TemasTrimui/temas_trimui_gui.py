@@ -478,6 +478,8 @@ class TemasTrimuiApp:
         self.progress_pct = 0.0
         self.done_msg = ""
         self.error_msg = ""
+        self.update_notice_msg = ""
+        self._startup_update_checked = False
         self.lock = threading.Lock()
         self.running = True
         self.busy = False
@@ -546,6 +548,41 @@ class TemasTrimuiApp:
         page = self.idx // self.visible_cards
         self.scroll = page * self.visible_cards
 
+    def _check_startup_updates(self):
+        if self._startup_update_checked:
+            return
+        self._startup_update_checked = True
+        updatable = [
+            t.get("name", t["id"])
+            for t in self.all_themes
+            if self.get_theme_status(t) == "UPDATE"
+        ]
+        if not updatable:
+            return
+        if len(updatable) == 1:
+            self.update_notice_msg = (
+                f"O tema '{updatable[0]}'\n"
+                "tem uma atualização disponível!\n\n"
+                "Abra Detalhes para atualizar."
+            )
+        elif len(updatable) == 2:
+            self.update_notice_msg = (
+                f"Os temas '{updatable[0]}'\n"
+                f"e '{updatable[1]}' têm atualização disponível!\n\n"
+                "Abra Detalhes para atualizar."
+            )
+        else:
+            bullets = "\n".join(f"• {name}" for name in updatable[:4])
+            if len(updatable) > 4:
+                bullets += f"\n... e mais {len(updatable) - 4} tema(s)"
+            self.update_notice_msg = (
+                "Os seguintes temas têm atualização:\n"
+                f"{bullets}\n\n"
+                "Abra Detalhes para atualizar."
+            )
+        if self.state == "LIST":
+            self.state = "UPDATE_NOTICE"
+
     def reload_catalog(self, fetch_remote=False):
         self.installed = read_installed_themes()
         local_data = load_json_file(LOCAL_CATALOG_PATH, {"themes": []})
@@ -557,6 +594,7 @@ class TemasTrimuiApp:
                 self._set_status("Modo offline (catalogo local carregado)", 4.0)
             else:
                 self._set_status(f"{len(self.all_themes)} tema(s) disponiveis", 4.0)
+            self._check_startup_updates()
             return
 
         if self.busy:
@@ -573,9 +611,11 @@ class TemasTrimuiApp:
                     self.all_themes = merge_catalogs(local_data, remote_data)
                     self.apply_filter()
                     self._set_status(f"Catalogo atualizado: {len(self.all_themes)} tema(s)", 4.5)
+                    self._check_startup_updates()
             except Exception as exc:
                 with self.lock:
                     self._set_status(f"Offline/erro GitHub: {str(exc)[:48]}", 5.0)
+                    self._check_startup_updates()
             finally:
                 self.busy = False
 
@@ -1918,6 +1958,13 @@ class TemasTrimuiApp:
             )
         elif self.state == "CREDITS":
             self.render_credits()
+        elif self.state == "UPDATE_NOTICE":
+            self.render_message_modal(
+                "Atualização disponível",
+                self.update_notice_msg,
+                p["yellow"],
+                [("pad_a", "A", "Fechar"), ("pad_b", "B", "Fechar")],
+            )
         elif self.state == "CONFIRM_REMOVE":
             item = self.themes[self.idx] if self.themes else {"name": "?"}
             self.render_message_modal(
@@ -1954,7 +2001,7 @@ class TemasTrimuiApp:
                 self.state = "LIST"
             return
 
-        if self.state in ("DONE", "ERROR", "CREDITS"):
+        if self.state in ("DONE", "ERROR", "CREDITS", "UPDATE_NOTICE"):
             if act in ("A", "B", "START", "SELECT"):
                 self.state = "LIST"
             return
