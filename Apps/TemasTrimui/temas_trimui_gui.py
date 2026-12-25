@@ -57,6 +57,8 @@ TMP_DIR = os.path.join(APP_DIR, "_tmp")
 LOCAL_CATALOG_PATH = os.path.join(APP_DIR, "catalog_local.json")
 REMOTE_CONFIG_PATH = os.path.join(APP_DIR, "remote_config.json")
 CACHE_CATALOG_PATH = os.path.join(APP_DIR, "catalog_cache.json")
+DOWNLOAD_COUNTS_PATH = os.path.join(APP_DIR, "download_counts.json")
+GITHUB_RELEASES_API = "https://api.github.com/repos/RhuanFelipe/tema-trimui/releases?per_page=10"
 META_FILENAME = ".temas_trimui_meta.json"
 
 FONT_PATH = os.path.join(SD_ROOT, "System", "resources", "DejaVuSans.ttf")
@@ -266,6 +268,22 @@ def load_remote_catalog_url():
     if not isinstance(cfg, dict):
         return ""
     return str(cfg.get("catalog_url") or "").strip()
+
+
+def fetch_release_download_counts(timeout=10):
+    """Fetch total download counts per theme id from GitHub Releases assets."""
+    counts = {}
+    req = urllib.request.Request(GITHUB_RELEASES_API, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=timeout, context=SSL_CTX) as resp:
+        releases = json.loads(resp.read().decode("utf-8"))
+    if isinstance(releases, list):
+        for rel in releases:
+            for asset in rel.get("assets", []) or []:
+                name = str(asset.get("name") or "")
+                if name.endswith(".zip"):
+                    tid = name[:-4]
+                    counts[tid] = counts.get(tid, 0) + int(asset.get("download_count") or 0)
+    return counts
 
 
 def fetch_remote_catalog(url, timeout=12):
@@ -497,6 +515,9 @@ class TemasTrimuiApp:
         self.error_msg = ""
         self.update_notice_msg = ""
         self._startup_update_checked = False
+        self.download_counts = load_json_file(DOWNLOAD_COUNTS_PATH, {}) or {}
+        if not isinstance(self.download_counts, dict):
+            self.download_counts = {}
         self.lock = threading.Lock()
         self.running = True
         self.busy = False
@@ -623,9 +644,21 @@ class TemasTrimuiApp:
             try:
                 remote_data = fetch_remote_catalog(self.remote_url)
                 save_json_file(CACHE_CATALOG_PATH, remote_data)
+                rel_counts = {}
+                try:
+                    rel_counts = fetch_release_download_counts()
+                except Exception:
+                    rel_counts = {}
                 with self.lock:
                     self.installed = read_installed_themes()
                     self.all_themes = merge_catalogs(local_data, remote_data)
+                    for t in self.all_themes:
+                        tid = t["id"]
+                        cat_dl = int(t.get("downloads") or 0)
+                        gh_dl = int(rel_counts.get(tid, 0))
+                        loc_dl = int(self.download_counts.get(tid, 0))
+                        self.download_counts[tid] = max(cat_dl, gh_dl, loc_dl)
+                    save_json_file(DOWNLOAD_COUNTS_PATH, self.download_counts)
                     self.apply_filter()
                     self._set_status(f"Catalogo atualizado: {len(self.all_themes)} tema(s)", 4.5)
                     self._check_startup_updates()
@@ -916,6 +949,9 @@ class TemasTrimuiApp:
 
                 with self.lock:
                     self.installed = read_installed_themes()
+                    tid = item["id"]
+                    self.download_counts[tid] = int(self.download_counts.get(tid, 0)) + 1
+                    save_json_file(DOWNLOAD_COUNTS_PATH, self.download_counts)
                     self.apply_filter()
                     self.progress_pct = 1.0
                     bg_line = (
@@ -1618,10 +1654,10 @@ class TemasTrimuiApp:
             self.draw_icon("gamepad", cx + 15, cy + 221, 18, color=p["accent_bright"] if selected else p["muted"])
             self.draw_text(item.get("name", item["id"]), cx + 40, cy + 217, self.font_md, p["text"], max_w=314)
 
-            # Metadata Row (version | size | author)
+            # Metadata Row (version | size | downloads)
             ver = item.get("version", "1.0.0")
             sz = item.get("size_mb", 0)
-            author = item.get("author", "Rhuan Felipe")
+            dl_count = max(int(item.get("downloads") or 0), int(self.download_counts.get(item["id"], 0)))
             my = cy + 253
             mx = cx + 15
             self.draw_icon("layers", mx, my + 2, 14, color=p["muted"])
@@ -1638,8 +1674,9 @@ class TemasTrimuiApp:
             mx += 19 + sw_txt + 10
             self.draw_text("|", mx, my, self.font_xs, p["card_divider"])
             mx += 12
-            self.draw_icon("user", mx, my + 2, 14, color=p["muted"])
-            self.draw_text(author, mx + 19, my, self.font_xs, p["muted"], max_w=(cx + card_w - 14) - (mx + 19))
+            self.draw_icon("download", mx, my + 2, 14, color=p["muted"])
+            dl_str = f"{dl_count} dl"
+            self.draw_text(dl_str, mx + 19, my, self.font_xs, p["muted"], max_w=(cx + card_w - 14) - (mx + 19))
 
             # Divider line
             self.draw_rect(cx + 14, cy + 286, card_w - 28, 1, p["card_divider"])
@@ -1778,9 +1815,10 @@ class TemasTrimuiApp:
             if item.get("_source") == "local" and not item.get("download_url")
             else "Repositório GitHub"
         )
+        dl_count = max(int(item.get("downloads") or 0), int(self.download_counts.get(item["id"], 0)))
         self.draw_icon("layers", rx, 232, 15, color=p["muted"])
         self.draw_text(
-            f"Versão: v{item.get('version', '1.0.0')}   •   Tamanho: {item.get('size_mb', 0):.2f} MB",
+            f"Versão: v{item.get('version', '1.0.0')}   •   Tamanho: {item.get('size_mb', 0):.2f} MB   •   Downloads: {dl_count}",
             rx + 22,
             230,
             self.font_sm,
