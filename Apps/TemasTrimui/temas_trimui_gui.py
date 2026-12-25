@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Temas Trimui — Loja e gerenciador de temas para Trimui Smart Pro.
+Zordon Temas — Loja e gerenciador de temas para Trimui Smart Pro.
 Creditos: Desenvolvido por Rhuan Felipe (ig: @rhuanfelipee)
 Baseado na arquitetura visual e de entrada do app Baixar Port.
 """
@@ -65,7 +65,7 @@ if not os.path.isfile(FONT_PATH):
         SD_ROOT, "Apps", "PortMaster", "PortMaster", "pylibs", "resources", "DejaVuSans.ttf"
     )
 
-USER_AGENT = "TemasTrimui/1.0 (Linux aarch64)"
+USER_AGENT = "ZordonTemas/1.0 (Linux aarch64)"
 W, H = 1280, 720
 WHITE = (255, 255, 255, 255)
 
@@ -244,7 +244,7 @@ def save_json_file(path, data):
 
 
 def read_installed_themes():
-    """Return dict theme_id -> metadata for themes installed via Temas Trimui."""
+    """Return dict theme_id -> metadata for themes installed via Zordon Temas."""
     installed = {}
     if not os.path.isdir(THEMES_DIR):
         return installed
@@ -416,7 +416,7 @@ class TemasTrimuiApp:
     def __init__(self):
         sdl2.ext.init(controller=False)
         self.window = sdl2.ext.Window(
-            "Temas Trimui",
+            "Zordon Temas",
             size=(W, H),
             flags=sdl2.SDL_WINDOW_FULLSCREEN_DESKTOP,
         )
@@ -1405,9 +1405,9 @@ class TemasTrimuiApp:
         # App Logo + Title + SD Free + Version
         if not self.draw_asset("logo_tt.png", 28, 20, 48, 48):
             self.draw_rounded_rect(28, 20, 48, 48, 12, p["crimson"])
-            self.draw_text("TT", 52, 32, self.font_md, WHITE, align="center")
+            self.draw_text("ZT", 52, 32, self.font_md, WHITE, align="center")
 
-        self.draw_text("Temas Trimui", 88, 17, self.font_title, p["text"])
+        self.draw_text("Zordon Temas", 88, 17, self.font_title, p["text"])
         self._fill_rounded_raw(90, 56, 8, 8, 4, p["green"] if self.sd_free_gb > 1 else p["yellow"])
         self.draw_text(
             f"SD Livre: {self.sd_free_gb:.1f} GB  |  v{APP_VERSION}",
@@ -1869,7 +1869,7 @@ class TemasTrimuiApp:
         self.draw_rect(0, 91, W, H - 91, p["modal_dim"])
         self.draw_rounded_rect(190, 148, W - 380, 440, 20, p["modal"], border_color=p["accent"], border_thickness=2)
         self.draw_text("Créditos", W // 2, 182, self.font_xl, p["accent_bright"], align="center")
-        self.draw_text("Temas Trimui", W // 2, 236, self.font_lg, p["text"], align="center")
+        self.draw_text("Zordon Temas", W // 2, 236, self.font_lg, p["text"], align="center")
         self.draw_text("Desenvolvido por Rhuan Felipe", W // 2, 282, self.font_lg, p["green"], align="center")
         self.draw_text("Instagram: @rhuanfelipee", W // 2, 322, self.font_md, p["accent_bright"], align="center")
         self.draw_text(
@@ -2097,7 +2097,7 @@ class TemasTrimuiApp:
                 self._clamp_scroll()
 
     def run(self):
-        print(f"[INIT] Temas Trimui v{APP_VERSION} themes_dir={THEMES_DIR} themes={len(self.all_themes)}", flush=True)
+        print(f"[INIT] Zordon Temas v{APP_VERSION} themes_dir={THEMES_DIR} themes={len(self.all_themes)}", flush=True)
         try:
             while self.running:
                 for ev in sdl2.ext.get_events():

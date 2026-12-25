@@ -1,25 +1,25 @@
-# tema-trimui
+# Zordon Temas (tema-trimui)
 
-App **Temas Trimui** e repositorio oficial de temas para **Trimui Smart Pro (CrossMix / Stock OS)**.
+App **Zordon Temas** e repositorio oficial de temas para **Trimui Smart Pro (CrossMix / Stock OS)**.
 
 Creditos: **Desenvolvido por Rhuan Felipe** (`ig: @rhuanfelipee`).
 
 ## Como instalar o app no Trimui
 
 1. Copie a pasta `Apps/TemasTrimui` para `/mnt/SDCARD/Apps/TemasTrimui`.
-2. Abra **Apps -> Temas Trimui** no Trimui Smart Pro.
+2. Abra **Apps -> Zordon Temas** no Trimui Smart Pro.
 3. O app consulta automaticamente este repositorio (via Wi-Fi) para baixar novos temas e atualizacoes.
 
 ## Como usar os temas (importante)
 
-Gerencie **tudo diretamente pelo app `Temas Trimui`** para evitar conflitos entre temas:
+Gerencie **tudo diretamente pelo app `Zordon Temas`** para evitar conflitos entre temas:
 
 - **Baixar / Instalar:** abra o tema desejado e pressione **`[A] Baixar tema`**. O app instala e **ja ativa automaticamente** o visual completo (`MainUI`, barra superior, fonte, musica, `Best/`/`Selecionados`, fundos e icones de todos os consoles).
 - **Ativar outro tema ja baixado:** abra o tema com selo **`BAIXADO`** e pressione **`[A] Ativar tema`**. A troca e instantanea e nao apaga os outros temas.
 - **Atualizar um tema:** quando houver nova versao, o card exibe o selo **`ATUALIZAR`**. Abra o tema e pressione **`[A] Atualizar agora`** — faca as atualizacoes sempre pelo app.
 - **Reinstalar / Reparar:** em um tema baixado, pressione **`[X] Reinstalar`**.
 - **Desativar sem desinstalar:** em um tema com selo **`ATIVO`**, pressione **`[A] Desativar tema`**. O tema continua salvo no cartao para reativar depois, e o app restaura `MainUI`, `Best/`, fundos e icones para o padrao (`CrossMix - OS` / `Default`).
-- **Usar temas padrao do Trimui:** **sempre desative primeiro o tema pelo app `Temas Trimui`** (`[A] Desativar tema`). Trocar apenas em *Configuracoes -> Temas* sem desativar antes pode deixar fundos, icones ou `Best/` do tema anterior misturados.
+- **Usar temas padrao do Trimui:** **sempre desative primeiro o tema pelo app `Zordon Temas`** (`[A] Desativar tema`). Trocar apenas em *Configuracoes -> Temas* sem desativar antes pode deixar fundos, icones ou `Best/` do tema anterior misturados.
 - **Remover:** se quiser liberar espaco no cartao, abra o tema e pressione **`[Y] Remover`**.
 
 ## Temas disponiveis
