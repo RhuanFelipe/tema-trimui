@@ -279,8 +279,13 @@ def fetch_remote_catalog(url, timeout=12):
 
 
 def merge_catalogs(local_data, remote_data):
-    """Merge local bundled catalog + remote GitHub catalog (remote overrides same id if newer)."""
+    """Merge local bundled catalog + remote GitHub catalog (remote order first so newest stays #1)."""
     by_id = {}
+    remote_order = []
+    if isinstance(remote_data, dict):
+        for item in remote_data.get("themes", []):
+            if isinstance(item, dict) and item.get("id"):
+                remote_order.append(item["id"])
     for src, is_local in ((local_data, True), (remote_data, False)):
         if not isinstance(src, dict):
             continue
@@ -300,7 +305,19 @@ def merge_catalogs(local_data, remote_data):
                     if not entry.get("preview_url") and prev.get("local_preview"):
                         entry["local_preview"] = prev["local_preview"]
                     by_id[tid] = entry
-    return list(by_id.values())
+    ordered = []
+    seen = set()
+    for tid in remote_order:
+        if tid in by_id and tid not in seen:
+            ordered.append(by_id[tid])
+            seen.add(tid)
+    for tid, entry in by_id.items():
+        if tid not in seen:
+            ordered.append(entry)
+            seen.add(tid)
+    for idx, entry in enumerate(ordered):
+        entry["_is_newest"] = (idx == 0)
+    return ordered
 
 
 class EvdevInput:
@@ -1566,6 +1583,12 @@ class TemasTrimuiApp:
 
             mask_name = f"preview_mask_{self.appearance}{'_sel' if selected else ''}.png"
             self.draw_asset(mask_name, px, py, pw, ph)
+
+            # Newest theme highlight pill (top-left inside preview)
+            if item.get("_is_newest"):
+                self.draw_rounded_rect(px + 10, py + 10, 102, 28, 14, (255, 213, 74, 245))
+                self.draw_icon("star", px + 18, py + 16, 15, color=(18, 12, 6, 255))
+                self.draw_text("RECENTE", px + 38, py + 15, self.font_xs, (18, 12, 6, 255))
 
             # Status Badge Pill (top-right inside preview)
             st = self.get_theme_status(item)

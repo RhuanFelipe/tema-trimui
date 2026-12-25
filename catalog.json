@@ -2,21 +2,20 @@
   "format_version": 4,
   "latest_app_version": "1.0.0",
   "app_download_url": "",
-  "updated_at": "2026-12-24",
+  "updated_at": "2026-12-25",
   "themes": [
     {
-      "id": "assassins-creed",
-      "name": "Assassins Creed - Irmandade",
-      "folder_name": "Assassins Creed - Irmandade",
+      "id": "resident-evil-4",
+      "name": "Resident Evil 4",
+      "folder_name": "Resident Evil 4",
       "author": "Rhuan Felipe",
-      "version": "1.0.21",
-      "size_mb": 47.12,
-      "sha256": "5bac998d88c0678922c3dbd6f3912314477a4fdabd4dfe8727cb4d142ddc634f",
-      "description": "Tema UI (Cinzel + musica medieval CC-BY + adaga + popup Irmandade + Connor em Selecionados) + viloes, artefatos e artes oficiais 100% unicos nos sistemas visiveis. (36 fundos + 111 icones sincronizados 1-para-1).",
-      "notes": "v1.0.21: Adicionado contorno preto fino nas letras dos icones + sombra reforçada e escurecimento inferior nos fundos para destaque maximo do texto branco.",
-      "preview_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/previews/assassins-creed.jpg",
-      "download_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/themes/assassins-creed.zip",
-      "size_bytes": 49031221
+      "version": "1.0.6",
+      "size_mb": 27.27,
+      "sha256": "e650a25375bf28bb4d5b5c541f0fd9d784dd51dc66ed8ba682cdc214c2eb2942",
+      "description": "Pacote compacto Resident Evil 4 v1.0.4 (artes oficiais Capcom): UI sombria com wallpaper unico do Leon (Oswald Bold + Dark Walk CC-BY 4.0 + emblema crimson/dourado a direita na aba + popup customizado + Ada em Selecionados) + 28 fundos oficiais + 111 icones medalhao sem repeticao nos sistemas visiveis (inclui XBOX).",
+      "notes": "v1.0.6: Musica cortada a partir de 0:40 (44.1kHz CBR) e removido icone de selecao da barra superior.",
+      "preview_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/previews/resident-evil-4.jpg",
+      "download_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/themes/resident-evil-4.zip"
     },
     {
       "id": "super-mario",
@@ -32,17 +31,18 @@
       "download_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/themes/super-mario.zip"
     },
     {
-      "id": "resident-evil-4",
-      "name": "Resident Evil 4",
-      "folder_name": "Resident Evil 4",
+      "id": "assassins-creed",
+      "name": "Assassins Creed - Irmandade",
+      "folder_name": "Assassins Creed - Irmandade",
       "author": "Rhuan Felipe",
-      "version": "1.0.6",
-      "size_mb": 27.27,
-      "sha256": "e650a25375bf28bb4d5b5c541f0fd9d784dd51dc66ed8ba682cdc214c2eb2942",
-      "description": "Pacote compacto Resident Evil 4 v1.0.4 (artes oficiais Capcom): UI sombria com wallpaper unico do Leon (Oswald Bold + Dark Walk CC-BY 4.0 + emblema crimson/dourado a direita na aba + popup customizado + Ada em Selecionados) + 28 fundos oficiais + 111 icones medalhao sem repeticao nos sistemas visiveis (inclui XBOX).",
-      "notes": "v1.0.6: Musica cortada a partir de 0:40 (44.1kHz CBR) e removido icone de selecao da barra superior.",
-      "preview_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/previews/resident-evil-4.jpg",
-      "download_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/themes/resident-evil-4.zip"
+      "version": "1.0.21",
+      "size_mb": 46.76,
+      "sha256": "5bac998d88c0678922c3dbd6f3912314477a4fdabd4dfe8727cb4d142ddc634f",
+      "description": "Tema UI (Cinzel + musica medieval CC-BY + adaga + popup Irmandade + Connor em Selecionados) + viloes, artefatos e artes oficiais 100% unicos nos sistemas visiveis. (36 fundos + 111 icones sincronizados 1-para-1).",
+      "notes": "v1.0.21: Adicionado contorno preto fino nas letras dos icones + sombra reforçada e escurecimento inferior nos fundos para destaque maximo do texto branco.",
+      "preview_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/previews/assassins-creed.jpg",
+      "download_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/themes/assassins-creed.zip",
+      "size_bytes": 49031221
     }
   ]
 }
