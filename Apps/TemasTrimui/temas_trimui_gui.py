@@ -32,7 +32,7 @@ import sdl2
 import sdl2.ext
 import sdl2.sdlimage as sdlimage
 
-APP_VERSION = "1.1.1"
+APP_VERSION = "1.1.2"
 SD_ROOT = "/mnt/SDCARD"
 APP_DIR = os.path.join(SD_ROOT, "Apps", "TemasTrimui")
 UI_ASSETS_DIR = os.path.join(APP_DIR, "ui_assets")
@@ -631,11 +631,11 @@ class TemasTrimuiApp:
                 self.state = "NEW_THEME_NOTICE"
             return
 
-        # 2. Otherwise check for updates to already-installed themes
+        # 2. Only notify theme update on startup if the CURRENTLY ACTIVE theme has an update
         updatable = [
             t.get("name", t["id"])
             for t in self.all_themes
-            if self.get_theme_status(t) == "UPDATE"
+            if self.get_theme_status(t) == "UPDATE" and self.is_theme_active(t)
         ]
         if not updatable:
             return
