@@ -32,7 +32,7 @@ import sdl2
 import sdl2.ext
 import sdl2.sdlimage as sdlimage
 
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.1.1"
 SD_ROOT = "/mnt/SDCARD"
 APP_DIR = os.path.join(SD_ROOT, "Apps", "TemasTrimui")
 UI_ASSETS_DIR = os.path.join(APP_DIR, "ui_assets")
@@ -699,6 +699,8 @@ class TemasTrimuiApp:
                     r_app_sha = str(remote_data.get("app_sha256") or "").strip().lower()
                     if r_app_url and parse_version(r_app_ver) > parse_version(APP_VERSION):
                         self.pending_app_update = {"version": r_app_ver, "url": r_app_url, "sha256": r_app_sha}
+                        if self.state == "LIST":
+                            self.state = "APP_UPDATE_NOTICE"
                     for t in self.all_themes:
                         tid = t["id"]
                         cat_dl = int(t.get("downloads") or 0)
@@ -2187,10 +2189,10 @@ class TemasTrimuiApp:
         elif self.state == "APP_UPDATE_NOTICE":
             ver = self.pending_app_update.get("version", "?") if self.pending_app_update else "?"
             self.render_message_modal(
-                "Atualização do aplicativo!",
-                f"Nova versão do Zordon Temas disponível: v{ver}\n(Versão atual: v{APP_VERSION})\n\nDeseja atualizar o aplicativo agora pelo Wi-Fi?",
+                "Atualização obrigatória",
+                f"Nova versão do Zordon Temas disponível: v{ver}\nSua versão atual: v{APP_VERSION}\n\nAtualize o sistema para poder continuar.",
                 p["yellow"],
-                [("pad_a", "A", "Atualizar app"), ("pad_b", "B", "Depois")],
+                [("pad_a", "A", "Atualizar agora"), ("pad_b", "B", "Sair")],
             )
         elif self.state == "NEW_THEME_NOTICE":
             self.render_new_theme_modal()
@@ -2240,8 +2242,8 @@ class TemasTrimuiApp:
         if self.state == "APP_UPDATE_NOTICE":
             if act == "A":
                 self.start_app_update()
-            elif act in ("B", "START", "SELECT"):
-                self.state = "LIST"
+            elif act == "B":
+                self.running = False
             return
 
         if self.state == "NEW_THEME_NOTICE":

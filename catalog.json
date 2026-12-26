@@ -1,6 +1,6 @@
 {
   "format_version": 4,
-  "latest_app_version": "1.1.0",
+  "latest_app_version": "1.1.1",
   "app_download_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/app_update.zip",
   "updated_at": "2026-12-25",
   "themes": [
@@ -58,5 +58,5 @@
       "size_bytes": 49031221
     }
   ],
-  "app_sha256": "153496865d3325a2149b1e89c7fc4ef7ae5d5a41896c62d9b70ffcabb214af93"
+  "app_sha256": "a7d791b310b505aa1e8165fa976974f07c3efe83703cfbfd01e4e9a26445d46d"
 }
