@@ -58,6 +58,7 @@ LOCAL_CATALOG_PATH = os.path.join(APP_DIR, "catalog_local.json")
 REMOTE_CONFIG_PATH = os.path.join(APP_DIR, "remote_config.json")
 CACHE_CATALOG_PATH = os.path.join(APP_DIR, "catalog_cache.json")
 DOWNLOAD_COUNTS_PATH = os.path.join(APP_DIR, "download_counts.json")
+SEEN_THEMES_PATH = os.path.join(APP_DIR, "seen_themes.json")
 GITHUB_RELEASES_API = "https://api.github.com/repos/RhuanFelipe/tema-trimui/releases?per_page=10"
 META_FILENAME = ".temas_trimui_meta.json"
 
@@ -514,7 +515,11 @@ class TemasTrimuiApp:
         self.done_msg = ""
         self.error_msg = ""
         self.update_notice_msg = ""
+        self.new_theme_item = None
+        self.new_theme_notice_msg = ""
         self._startup_update_checked = False
+        seen_data = load_json_file(SEEN_THEMES_PATH, {}) or {}
+        self.seen_theme_ids = set(seen_data.get("seen_ids", []) if isinstance(seen_data, dict) else [])
         self.download_counts = load_json_file(DOWNLOAD_COUNTS_PATH, {}) or {}
         if not isinstance(self.download_counts, dict):
             self.download_counts = {}
@@ -586,10 +591,41 @@ class TemasTrimuiApp:
         page = self.idx // self.visible_cards
         self.scroll = page * self.visible_cards
 
+    def _mark_new_themes_seen(self):
+        for t in self.all_themes:
+            if t.get("id"):
+                self.seen_theme_ids.add(t["id"])
+        save_json_file(SEEN_THEMES_PATH, {"seen_ids": sorted(self.seen_theme_ids)})
+
     def _check_startup_updates(self):
         if self._startup_update_checked:
             return
         self._startup_update_checked = True
+
+        # 1. Check for brand-new unseen themes first (shown only ONCE per theme id)
+        unseen_new = [
+            t for t in self.all_themes
+            if t.get("id") and t["id"] not in self.seen_theme_ids and t["id"] not in self.installed
+        ]
+        if unseen_new:
+            newest = unseen_new[0]
+            self.new_theme_item = newest
+            name = newest.get("name", newest["id"])
+            ver = newest.get("version", "1.0.0")
+            sz = newest.get("size_mb", 0)
+            desc = str(newest.get("description") or "Novo tema disponível no catálogo!").strip()
+            if len(desc) > 130:
+                desc = desc[:127].rstrip() + "..."
+            self.new_theme_notice_msg = (
+                f"{name} (v{ver} • {sz:.2f} MB)\n\n"
+                f"{desc}\n\n"
+                "Pressione [A] para ver Detalhes ou [B] para fechar."
+            )
+            if self.state == "LIST":
+                self.state = "NEW_THEME_NOTICE"
+            return
+
+        # 2. Otherwise check for updates to already-installed themes
         updatable = [
             t.get("name", t["id"])
             for t in self.all_themes
@@ -2019,6 +2055,13 @@ class TemasTrimuiApp:
             )
         elif self.state == "CREDITS":
             self.render_credits()
+        elif self.state == "NEW_THEME_NOTICE":
+            self.render_message_modal(
+                "Novo tema disponível!",
+                self.new_theme_notice_msg,
+                p["accent_bright"],
+                [("pad_a", "A", "Ver detalhes"), ("pad_b", "B", "Fechar")],
+            )
         elif self.state == "UPDATE_NOTICE":
             self.render_message_modal(
                 "Atualização disponível",
@@ -2059,6 +2102,23 @@ class TemasTrimuiApp:
                 new_mode = "dark" if self.appearance_cursor == 0 else "light"
                 self._save_appearance(new_mode)
             elif act in ("B", "START"):
+                self.state = "LIST"
+            return
+
+        if self.state == "NEW_THEME_NOTICE":
+            if act == "A":
+                self._mark_new_themes_seen()
+                if self.new_theme_item and self.themes:
+                    for i, t in enumerate(self.themes):
+                        if t.get("id") == self.new_theme_item.get("id"):
+                            self.idx = i
+                            self._clamp_scroll()
+                            break
+                    self.state = "DETAIL"
+                else:
+                    self.state = "LIST"
+            elif act in ("B", "START", "SELECT"):
+                self._mark_new_themes_seen()
                 self.state = "LIST"
             return
 
