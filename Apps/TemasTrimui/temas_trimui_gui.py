@@ -32,7 +32,7 @@ import sdl2
 import sdl2.ext
 import sdl2.sdlimage as sdlimage
 
-APP_VERSION = "1.0.0-test"
+APP_VERSION = "1.1.0"
 SD_ROOT = "/mnt/SDCARD"
 APP_DIR = os.path.join(SD_ROOT, "Apps", "TemasTrimui")
 UI_ASSETS_DIR = os.path.join(APP_DIR, "ui_assets")
@@ -517,6 +517,7 @@ class TemasTrimuiApp:
         self.update_notice_msg = ""
         self.new_theme_item = None
         self.new_theme_notice_msg = ""
+        self.pending_app_update = None
         self._startup_update_checked = False
         seen_data = load_json_file(SEEN_THEMES_PATH, {}) or {}
         self.seen_theme_ids = set(seen_data.get("seen_ids", []) if isinstance(seen_data, dict) else [])
@@ -601,6 +602,11 @@ class TemasTrimuiApp:
         if self._startup_update_checked:
             return
         self._startup_update_checked = True
+
+        # 0. Check for app self-update first
+        if self.pending_app_update and self.state == "LIST":
+            self.state = "APP_UPDATE_NOTICE"
+            return
 
         # 1. Check for brand-new unseen themes first (shown only ONCE per theme id)
         unseen_new = [
@@ -688,6 +694,11 @@ class TemasTrimuiApp:
                 with self.lock:
                     self.installed = read_installed_themes()
                     self.all_themes = merge_catalogs(local_data, remote_data)
+                    r_app_ver = str(remote_data.get("latest_app_version") or "").strip()
+                    r_app_url = str(remote_data.get("app_download_url") or "").strip()
+                    r_app_sha = str(remote_data.get("app_sha256") or "").strip().lower()
+                    if r_app_url and parse_version(r_app_ver) > parse_version(APP_VERSION):
+                        self.pending_app_update = {"version": r_app_ver, "url": r_app_url, "sha256": r_app_sha}
                     for t in self.all_themes:
                         tid = t["id"]
                         cat_dl = int(t.get("downloads") or 0)
@@ -702,6 +713,72 @@ class TemasTrimuiApp:
                 with self.lock:
                     self._set_status(f"Offline/erro GitHub: {str(exc)[:48]}", 5.0)
                     self._check_startup_updates()
+            finally:
+                self.busy = False
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def start_app_update(self):
+        if self.busy or not self.pending_app_update:
+            return
+        self.busy = True
+        info = dict(self.pending_app_update)
+        self.state = "PROGRESS"
+        self.progress_title = f"Zordon Temas v{info['version']}"
+        self.progress_step = "Baixando atualização do aplicativo..."
+        self.progress_pct = 0.15
+
+        def worker():
+            try:
+                os.makedirs(TMP_DIR, exist_ok=True)
+                zip_path = os.path.join(TMP_DIR, "app_update.zip")
+                req = urllib.request.Request(info["url"], headers={"User-Agent": USER_AGENT})
+                with urllib.request.urlopen(req, timeout=30, context=SSL_CTX) as resp:
+                    total = int(resp.headers.get("Content-Length") or 0)
+                    done = 0
+                    with open(zip_path, "wb") as out:
+                        while True:
+                            chunk = resp.read(65536)
+                            if not chunk:
+                                break
+                            out.write(chunk)
+                            done += len(chunk)
+                            if total > 0:
+                                with self.lock:
+                                    self.progress_pct = 0.15 + 0.55 * (done / total)
+                if info.get("sha256"):
+                    with self.lock:
+                        self.progress_step = "Verificando integridade (SHA-256)..."
+                        self.progress_pct = 0.75
+                    if sha256_file(zip_path) != info["sha256"]:
+                        raise ValueError("Pacote do app corrompido (SHA-256 divergente).")
+                with self.lock:
+                    self.progress_step = "Aplicando novos arquivos do app..."
+                    self.progress_pct = 0.88
+                with zipfile.ZipFile(zip_path, "r") as zf:
+                    for member in zf.namelist():
+                        if member.endswith("/") or ".." in member:
+                            continue
+                        rel = member.lstrip("/")
+                        if rel.startswith("Apps/TemasTrimui/"):
+                            rel = rel[len("Apps/TemasTrimui/"):]
+                        if not rel:
+                            continue
+                        dst = os.path.join(APP_DIR, rel)
+                        os.makedirs(os.path.dirname(dst), exist_ok=True)
+                        with zf.open(member) as src_f, open(dst, "wb") as dst_f:
+                            shutil.copyfileobj(src_f, dst_f)
+                with self.lock:
+                    self.pending_app_update = None
+                    self.done_msg = (
+                        f"Zordon Temas atualizado para v{info['version']}!\n\n"
+                        "Feche e abra o aplicativo novamente para usar a nova versão."
+                    )
+                    self.state = "DONE"
+            except Exception as exc:
+                with self.lock:
+                    self.error_msg = f"Falha ao atualizar app:\n{str(exc)[:110]}"
+                    self.state = "ERROR"
             finally:
                 self.busy = False
 
@@ -2107,6 +2184,14 @@ class TemasTrimuiApp:
             )
         elif self.state == "CREDITS":
             self.render_credits()
+        elif self.state == "APP_UPDATE_NOTICE":
+            ver = self.pending_app_update.get("version", "?") if self.pending_app_update else "?"
+            self.render_message_modal(
+                "Atualização do aplicativo!",
+                f"Nova versão do Zordon Temas disponível: v{ver}\n(Versão atual: v{APP_VERSION})\n\nDeseja atualizar o aplicativo agora pelo Wi-Fi?",
+                p["yellow"],
+                [("pad_a", "A", "Atualizar app"), ("pad_b", "B", "Depois")],
+            )
         elif self.state == "NEW_THEME_NOTICE":
             self.render_new_theme_modal()
         elif self.state == "UPDATE_NOTICE":
@@ -2149,6 +2234,13 @@ class TemasTrimuiApp:
                 new_mode = "dark" if self.appearance_cursor == 0 else "light"
                 self._save_appearance(new_mode)
             elif act in ("B", "START"):
+                self.state = "LIST"
+            return
+
+        if self.state == "APP_UPDATE_NOTICE":
+            if act == "A":
+                self.start_app_update()
+            elif act in ("B", "START", "SELECT"):
                 self.state = "LIST"
             return
 
