@@ -480,8 +480,8 @@ class TemasTrimuiApp:
         self.evdev = EvdevInput()
 
         prefs = load_json_file(PREFS_PATH, {}) or {}
-        mode = str(prefs.get("appearance") or "dark").lower()
-        self.appearance = mode if mode in UI_THEMES else "dark"
+        mode = str(prefs.get("appearance") or "light").lower()
+        self.appearance = mode if mode in UI_THEMES else "light"
         self.appearance_cursor = 0 if self.appearance == "dark" else 1
 
         self.all_themes = []
@@ -555,7 +555,7 @@ class TemasTrimuiApp:
         self.clock_str = time.strftime("%H:%M")
 
     def _save_appearance(self, mode):
-        self.appearance = mode if mode in UI_THEMES else "dark"
+        self.appearance = mode if mode in UI_THEMES else "light"
         self.appearance_cursor = 0 if self.appearance == "dark" else 1
         try:
             save_json_file(PREFS_PATH, {"appearance": self.appearance})
