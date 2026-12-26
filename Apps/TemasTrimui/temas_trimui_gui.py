@@ -1949,6 +1949,58 @@ class TemasTrimuiApp:
             self._fill_rounded_raw(bar_x + 2, bar_y + 2, fill_w, bar_h - 4, 12, p["accent"])
         self.draw_text(f"{int(self.progress_pct * 100)}%", W // 2, 428, self.font_md, p["text"], align="center")
 
+    def render_new_theme_modal(self):
+        p = self.pal
+        item = self.new_theme_item
+        if not item:
+            return
+        self.draw_rect(0, 91, W, H - 91, p["modal_dim"])
+        mx, my, mw, mh = 120, 124, W - 240, 488
+        self.draw_rounded_rect(mx, my, mw, mh, 22, p["modal"], border_color=p["accent_bright"], border_thickness=3)
+
+        # Header badge + title
+        self.draw_rounded_rect(W // 2 - 140, my + 18, 280, 34, 17, (255, 213, 74, 245))
+        self.draw_icon("star", W // 2 - 122, my + 26, 18, color=(18, 12, 6, 255))
+        self.draw_text("NOVO TEMA DISPONÍVEL!", W // 2 + 10, my + 24, self.font_md, (18, 12, 6, 255), align="center")
+
+        # Official cover preview (left 16:9)
+        px, py, pw, ph = mx + 36, my + 78, 448, 252
+        self.draw_rect(px - 2, py - 2, pw + 4, ph + 4, p["accent_bright"])
+        self.draw_rect(px, py, pw, ph, (14, 12, 28, 255))
+        tex = self._get_preview_texture(item)
+        if tex:
+            self.renderer.copy(tex, dstrect=(px, py, pw, ph))
+        else:
+            self.draw_text("CARREGANDO CAPA...", px + pw // 2, py + ph // 2 - 10, self.font_sm, p["muted"], align="center")
+        self.draw_asset(f"detail_mask_{self.appearance}.png", px, py, pw, ph)
+
+        # Theme info (right)
+        rx = px + pw + 32
+        rw = (mx + mw - 36) - rx
+        self.draw_text(item.get("name", item["id"]), rx, py, self.font_lg, p["text"], max_w=rw)
+        ver = item.get("version", "1.0.0")
+        sz = item.get("size_mb", 0)
+        self.draw_text(f"Versão: v{ver}   •   Tamanho: {sz:.2f} MB", rx, py + 42, self.font_sm, p["accent_bright"], max_w=rw)
+        self.draw_rect(rx, py + 74, rw, 1, p["card_divider"])
+        self.draw_text_wrapped(
+            item.get("description", "Novo tema disponível para download!"),
+            rx,
+            py + 90,
+            self.font_reg,
+            p["text"],
+            max_w=rw,
+            max_lines=5,
+        )
+
+        # Bottom action buttons inside modal
+        by = my + mh - 76
+        self.draw_rounded_rect(W // 2 - 250, by, 236, 48, 12, p["accent"])
+        self.draw_text("[A] Ver detalhes", W // 2 - 132, by + 13, self.font_md, WHITE, align="center")
+        self.draw_rounded_rect(W // 2 + 14, by, 236, 48, 12, p["btn_sec"], border_color=p["btn_sec_border"], border_thickness=1)
+        self.draw_text("[B] Fechar", W // 2 + 132, by + 13, self.font_md, p["text"], align="center")
+
+        self.render_footer_bar([("pad_a", "A", "Ver detalhes"), ("pad_b", "B", "Fechar aviso")])
+
     def render_message_modal(self, title, body, title_color, hints):
         p = self.pal
         self.draw_rect(0, 91, W, H - 91, p["modal_dim"])
@@ -2056,12 +2108,7 @@ class TemasTrimuiApp:
         elif self.state == "CREDITS":
             self.render_credits()
         elif self.state == "NEW_THEME_NOTICE":
-            self.render_message_modal(
-                "Novo tema disponível!",
-                self.new_theme_notice_msg,
-                p["accent_bright"],
-                [("pad_a", "A", "Ver detalhes"), ("pad_b", "B", "Fechar")],
-            )
+            self.render_new_theme_modal()
         elif self.state == "UPDATE_NOTICE":
             self.render_message_modal(
                 "Atualização disponível",
