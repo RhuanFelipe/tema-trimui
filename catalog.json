@@ -2,8 +2,22 @@
   "format_version": 4,
   "latest_app_version": "1.1.3",
   "app_download_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/app_update.zip",
-  "updated_at": "2026-12-25",
+  "updated_at": "2026-12-27",
   "themes": [
+    {
+      "id": "sonic-the-hedgehog",
+      "name": "Sonic the Hedgehog - Green Hill",
+      "folder_name": "Sonic the Hedgehog - Green Hill",
+      "author": "Rhuan Felipe",
+      "version": "1.0.0",
+      "size_mb": 60.53,
+      "size_bytes": 63472442,
+      "sha256": "51037451bd9bdd12eda43a7f9f8931a086bd9fdb9711e47eb5c5825fbe3632dd",
+      "description": "Artes OFICIAIS Sonic (protagonistas, viloes Eggman/Metal Sonic/Chaos/Black Doom, robos e itens) + Green Hill Zone 16-bit (44.1kHz CBR) + UI azul Sonic/Anel Dourado (Chakra Petch Bold) + 47 fundos exclusivos + 111 icones medalhao sincronizados 1-para-1 (inclui XBOX).",
+      "notes": "v1.0.0: Lancamento oficial Sonic the Hedgehog - Green Hill com trilha Green Hill Zone 16-bit, contorno preto 2px nos icones e BootLogo incluso.",
+      "preview_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/previews/sonic-the-hedgehog.jpg",
+      "download_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/themes/sonic-the-hedgehog.zip"
+    },
     {
       "id": "the-legend-of-zelda",
       "name": "The Legend of Zelda - Reino de Hyrule",
