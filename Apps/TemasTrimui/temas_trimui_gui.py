@@ -32,7 +32,7 @@ import sdl2
 import sdl2.ext
 import sdl2.sdlimage as sdlimage
 
-APP_VERSION = "1.1.2"
+APP_VERSION = "1.1.3"
 SD_ROOT = "/mnt/SDCARD"
 APP_DIR = os.path.join(SD_ROOT, "Apps", "TemasTrimui")
 UI_ASSETS_DIR = os.path.join(APP_DIR, "ui_assets")
@@ -61,6 +61,7 @@ DOWNLOAD_COUNTS_PATH = os.path.join(APP_DIR, "download_counts.json")
 SEEN_THEMES_PATH = os.path.join(APP_DIR, "seen_themes.json")
 GITHUB_RELEASES_API = "https://api.github.com/repos/RhuanFelipe/tema-trimui/releases?per_page=10"
 META_FILENAME = ".temas_trimui_meta.json"
+ORIG_EMUS_PATH = os.path.join(APP_DIR, "orig_emus_defaults.json")
 
 FONT_PATH = os.path.join(SD_ROOT, "System", "resources", "DejaVuSans.ttf")
 if not os.path.isfile(FONT_PATH):
@@ -1098,11 +1099,200 @@ class TemasTrimuiApp:
 
         threading.Thread(target=worker, daemon=True).start()
 
+    def _record_orig_emus_defaults(self, entries):
+        if not entries:
+            return
+        orig_map = load_json_file(ORIG_EMUS_PATH, {})
+        if not isinstance(orig_map, dict):
+            orig_map = {}
+        changed = False
+        for name, cfg in entries:
+            if not isinstance(cfg, dict):
+                continue
+            rec = orig_map.get(name)
+            if not isinstance(rec, dict):
+                rec = {}
+            entry_changed = False
+            if "icon" not in rec:
+                ic = cfg.get("icon")
+                if ic is None:
+                    rec["icon"] = None
+                    entry_changed = True
+                elif isinstance(ic, str) and ic.strip():
+                    if "/Icons/" not in ic or "/Icons/Default/" in ic:
+                        rec["icon"] = ic
+                        entry_changed = True
+            if "background" not in rec:
+                bg = cfg.get("background")
+                if bg is None:
+                    rec["background"] = None
+                    entry_changed = True
+                elif isinstance(bg, str) and bg.strip():
+                    if "/Backgrounds/" not in bg or "/Backgrounds/Default/" in bg:
+                        rec["background"] = bg
+                        entry_changed = True
+            if entry_changed:
+                orig_map[name] = rec
+                changed = True
+        if changed:
+            save_json_file(ORIG_EMUS_PATH, orig_map)
+
+    def _is_valid_emu_asset(self, name, val):
+        if not isinstance(val, str) or not val.strip():
+            return False
+        path = val if val.startswith("/") else os.path.join(EMUS_DIR, name, val)
+        return os.path.isfile(path)
+
+    def _find_default_emu_icon(self, name, orig_map=None, default_pngs=None):
+        if isinstance(orig_map, dict) and name in orig_map and isinstance(orig_map[name], dict) and "icon" in orig_map[name]:
+            orig_ic = orig_map[name]["icon"]
+            if orig_ic is None:
+                return None
+            if self._is_valid_emu_asset(name, orig_ic):
+                return orig_ic
+        if default_pngs is None:
+            default_ic_dir = os.path.join(ICONS_DIR, "Default", "Emus")
+            default_pngs = {}
+            if os.path.isdir(default_ic_dir):
+                for fn in os.listdir(default_ic_dir):
+                    if fn.lower().endswith(".png"):
+                        default_pngs[fn.lower()] = fn
+        real_fn = default_pngs.get(f"{name}.png".lower())
+        if real_fn:
+            return f"/mnt/SDCARD/Icons/Default/Emus/{real_fn}"
+        emu_dir = os.path.join(EMUS_DIR, name)
+        if os.path.isdir(emu_dir):
+            local_files = {fn.lower(): fn for fn in os.listdir(emu_dir) if fn.lower().endswith(".png")}
+            for cand_low in ("icon.png", f"ic-{name.lower()}.png", f"{name.lower()}.png"):
+                if cand_low in local_files:
+                    return f"/mnt/SDCARD/Emus/{name}/{local_files[cand_low]}"
+        return None
+
+    def _find_default_emu_bg(self, name, orig_map=None, default_pngs=None):
+        if isinstance(orig_map, dict) and name in orig_map and isinstance(orig_map[name], dict) and "background" in orig_map[name]:
+            orig_bg = orig_map[name]["background"]
+            if orig_bg is None:
+                return None
+            if self._is_valid_emu_asset(name, orig_bg):
+                return orig_bg
+        if default_pngs is None:
+            default_bg_dir = os.path.join(BACKGROUNDS_DIR, "Default")
+            default_pngs = {}
+            if os.path.isdir(default_bg_dir):
+                for fn in os.listdir(default_bg_dir):
+                    if fn.lower().endswith(".png"):
+                        default_pngs[fn.lower()] = fn
+        real_fn = default_pngs.get(f"{name}.png".lower())
+        if real_fn:
+            return f"/mnt/SDCARD/Backgrounds/Default/{real_fn}"
+        emu_dir = os.path.join(EMUS_DIR, name)
+        if os.path.isdir(emu_dir):
+            local_files = {fn.lower(): fn for fn in os.listdir(emu_dir) if fn.lower().endswith(".png")}
+            for cand_low in ("bg.png", "background.png"):
+                if cand_low in local_files:
+                    return f"/mnt/SDCARD/Emus/{name}/{local_files[cand_low]}"
+        return None
+
+    def _restore_default_emus_icons(self, only_if_prefix=None):
+        if not os.path.isdir(EMUS_DIR):
+            return 0
+        orig_map = load_json_file(ORIG_EMUS_PATH, {})
+        default_ic_dir = os.path.join(ICONS_DIR, "Default", "Emus")
+        default_pngs = {}
+        if os.path.isdir(default_ic_dir):
+            for fn in os.listdir(default_ic_dir):
+                if fn.lower().endswith(".png"):
+                    default_pngs[fn.lower()] = fn
+        count = 0
+        for name in sorted(os.listdir(EMUS_DIR)):
+            cfg_path = os.path.join(EMUS_DIR, name, "config.json")
+            if not os.path.isfile(cfg_path):
+                continue
+            try:
+                cfg = load_json_file(cfg_path, {})
+                if not isinstance(cfg, dict):
+                    continue
+                cur_ic = str(cfg.get("icon") or "")
+                if only_if_prefix and not cur_ic.startswith(only_if_prefix):
+                    continue
+                default_ic = self._find_default_emu_icon(name, orig_map, default_pngs)
+                if default_ic is not None:
+                    if cfg.get("icon") != default_ic:
+                        cfg["icon"] = default_ic
+                        save_json_file(cfg_path, cfg)
+                    count += 1
+                elif (only_if_prefix and cur_ic.startswith(only_if_prefix)) or ("/Icons/" in cur_ic and "/Icons/Default/" not in cur_ic):
+                    cfg.pop("icon", None)
+                    save_json_file(cfg_path, cfg)
+                    count += 1
+            except Exception as exc:
+                print(f"[ICONS RESTORE] WARN {name}: {exc}", flush=True)
+        if not only_if_prefix:
+            try:
+                cm = load_json_file(CROSSMIX_CFG_PATH, {})
+                if not isinstance(cm, dict):
+                    cm = {}
+                cm["ICONS"] = "Default"
+                save_json_file(CROSSMIX_CFG_PATH, cm)
+            except Exception:
+                pass
+        print(f"[ICONS RESTORE] Default -> {count} sistemas", flush=True)
+        return count
+
+    def _restore_default_emus_backgrounds(self, only_if_prefix=None):
+        if not os.path.isdir(EMUS_DIR):
+            return 0
+        orig_map = load_json_file(ORIG_EMUS_PATH, {})
+        default_bg_dir = os.path.join(BACKGROUNDS_DIR, "Default")
+        default_pngs = {}
+        if os.path.isdir(default_bg_dir):
+            for fn in os.listdir(default_bg_dir):
+                if fn.lower().endswith(".png"):
+                    default_pngs[fn.lower()] = fn
+        count = 0
+        for name in sorted(os.listdir(EMUS_DIR)):
+            cfg_path = os.path.join(EMUS_DIR, name, "config.json")
+            if not os.path.isfile(cfg_path):
+                continue
+            try:
+                cfg = load_json_file(cfg_path, {})
+                if not isinstance(cfg, dict):
+                    continue
+                cur_bg = str(cfg.get("background") or "")
+                if only_if_prefix and not cur_bg.startswith(only_if_prefix):
+                    continue
+                default_bg = self._find_default_emu_bg(name, orig_map, default_pngs)
+                if default_bg is not None:
+                    if cfg.get("background") != default_bg:
+                        cfg["background"] = default_bg
+                        save_json_file(cfg_path, cfg)
+                    count += 1
+                elif (only_if_prefix and cur_bg.startswith(only_if_prefix)) or ("/Backgrounds/" in cur_bg and "/Backgrounds/Default/" not in cur_bg):
+                    cfg.pop("background", None)
+                    save_json_file(cfg_path, cfg)
+                    count += 1
+            except Exception as exc:
+                print(f"[BG RESTORE] WARN {name}: {exc}", flush=True)
+        if not only_if_prefix:
+            try:
+                cm = load_json_file(CROSSMIX_CFG_PATH, {})
+                if not isinstance(cm, dict):
+                    cm = {}
+                cm["BACKGROUNDS"] = "Default"
+                save_json_file(CROSSMIX_CFG_PATH, cm)
+            except Exception:
+                pass
+        print(f"[BG RESTORE] Default -> {count} sistemas", flush=True)
+        return count
+
     def _set_emus_backgrounds(self, bg_folder):
+        if bg_folder == "Default":
+            return self._restore_default_emus_backgrounds()
         bg_dir = os.path.join(BACKGROUNDS_DIR, bg_folder)
         if not os.path.isdir(bg_dir):
             return 0
         count = 0
+        orig_entries = []
         for name in sorted(os.listdir(EMUS_DIR)):
             cfg_path = os.path.join(EMUS_DIR, name, "config.json")
             bg_png = os.path.join(bg_dir, f"{name}.png")
@@ -1111,11 +1301,13 @@ class TemasTrimuiApp:
             try:
                 cfg = load_json_file(cfg_path, {})
                 if isinstance(cfg, dict):
+                    orig_entries.append((name, dict(cfg)))
                     cfg["background"] = f"/mnt/SDCARD/Backgrounds/{bg_folder}/{name}.png"
                     save_json_file(cfg_path, cfg)
                     count += 1
             except Exception as exc:
                 print(f"[BG APPLY] WARN {name}: {exc}", flush=True)
+        self._record_orig_emus_defaults(orig_entries)
         try:
             cm = load_json_file(CROSSMIX_CFG_PATH, {})
             if not isinstance(cm, dict):
@@ -1128,10 +1320,13 @@ class TemasTrimuiApp:
         return count
 
     def _set_emus_icons(self, icons_folder):
+        if icons_folder == "Default":
+            return self._restore_default_emus_icons()
         ic_dir = os.path.join(ICONS_DIR, icons_folder, "Emus")
         if not os.path.isdir(ic_dir):
             return 0
         count = 0
+        orig_entries = []
         for name in sorted(os.listdir(EMUS_DIR)):
             cfg_path = os.path.join(EMUS_DIR, name, "config.json")
             ic_png = os.path.join(ic_dir, f"{name}.png")
@@ -1140,11 +1335,13 @@ class TemasTrimuiApp:
             try:
                 cfg = load_json_file(cfg_path, {})
                 if isinstance(cfg, dict):
+                    orig_entries.append((name, dict(cfg)))
                     cfg["icon"] = f"/mnt/SDCARD/Icons/{icons_folder}/Emus/{name}.png"
                     save_json_file(cfg_path, cfg)
                     count += 1
             except Exception as exc:
                 print(f"[ICONS APPLY] WARN {name}: {exc}", flush=True)
+        self._record_orig_emus_defaults(orig_entries)
         try:
             cm = load_json_file(CROSSMIX_CFG_PATH, {})
             if not isinstance(cm, dict):
@@ -1312,13 +1509,18 @@ class TemasTrimuiApp:
         if not inst:
             self.state = "LIST"
             return
+        was_active = self.is_theme_active(item)
+        cm_cur = load_json_file(CROSSMIX_CFG_PATH, {})
+        if not isinstance(cm_cur, dict):
+            cm_cur = {}
         bg_folder = inst.get("backgrounds_folder", "")
-        prev_bg = inst.get("previous_backgrounds") or "Default"
         if bg_folder:
-            if not os.path.isdir(os.path.join(BACKGROUNDS_DIR, prev_bg)) or prev_bg == bg_folder:
-                prev_bg = "Default"
-            if os.path.isdir(os.path.join(BACKGROUNDS_DIR, prev_bg)):
-                self._set_emus_backgrounds(prev_bg)
+            if was_active or cm_cur.get("BACKGROUNDS") == bg_folder:
+                self._restore_default_emus_backgrounds()
+            else:
+                self._restore_default_emus_backgrounds(
+                    only_if_prefix=f"/mnt/SDCARD/Backgrounds/{bg_folder}/"
+                )
             bg_path = os.path.join(BACKGROUNDS_DIR, bg_folder)
             if os.path.isdir(bg_path) and os.path.dirname(bg_path) == BACKGROUNDS_DIR:
                 shutil.rmtree(bg_path, ignore_errors=True)
@@ -1329,30 +1531,30 @@ class TemasTrimuiApp:
                 except Exception:
                     pass
         ic_folder = inst.get("icons_folder", "")
-        prev_ic = inst.get("previous_icons") or "Default"
         if ic_folder:
-            if not os.path.isdir(os.path.join(ICONS_DIR, prev_ic, "Emus")) or prev_ic == ic_folder:
-                prev_ic = "Default"
-            if os.path.isdir(os.path.join(ICONS_DIR, prev_ic, "Emus")):
-                self._set_emus_icons(prev_ic)
+            if was_active or cm_cur.get("ICONS") == ic_folder:
+                self._restore_default_emus_icons()
+            else:
+                self._restore_default_emus_icons(
+                    only_if_prefix=f"/mnt/SDCARD/Icons/{ic_folder}/"
+                )
             ic_path = os.path.join(ICONS_DIR, ic_folder)
             if os.path.isdir(ic_path) and os.path.dirname(ic_path) == ICONS_DIR:
                 shutil.rmtree(ic_path, ignore_errors=True)
         tpath = inst.get("path", "")
         if tpath and os.path.isdir(tpath) and os.path.dirname(tpath) == THEMES_DIR:
             if self._get_mainui_theme() == inst.get("folder_name"):
-                fallback = prev_bg if os.path.isdir(os.path.join(THEMES_DIR, prev_bg)) else DEFAULT_UI_THEME
-                self._set_mainui_theme(fallback)
-                self._set_best_backgrounds(fallback) if os.path.isdir(os.path.join(THEMES_DIR, fallback, "skin", "bg.png")) else self._restore_best_backgrounds()
+                self._set_mainui_theme(DEFAULT_UI_THEME)
+                self._restore_best_backgrounds()
             shutil.rmtree(tpath, ignore_errors=True)
         self.installed = read_installed_themes()
         self.apply_filter()
         self.done_msg = (
             f"Tema '{item.get('name', item['id'])}' removido!\n\n"
-            f"Fundos e icones de Jogos restaurados ({prev_bg} / {prev_ic})."
+            "Fundos e icones padrao do Trimui Smart Pro restaurados."
         )
         self.state = "DONE"
-        self._set_status("Tema removido e Jogos restaurados.", 5.0)
+        self._set_status("Tema removido e padrao restaurado.", 5.0)
 
     # --- Rendering Helpers ---
     def _get_rrect_insets(self, r):
