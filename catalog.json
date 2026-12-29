@@ -9,14 +9,14 @@
       "name": "The Legend of Zelda - Reino de Hyrule",
       "folder_name": "The Legend of Zelda - Reino de Hyrule",
       "author": "Rhuan Felipe",
-      "version": "1.0.5",
-      "size_mb": 45.05,
-      "sha256": "c9bc3bc0332acc8635332d02990fe08b940f237f73ef39dc1489742190c3dec9",
+      "version": "1.0.6",
+      "size_mb": 45.54,
+      "sha256": "18447f77d6bd232dddd531e50ef36f4c3c95c6ee198cb03386013472e48b0fdd",
       "description": "Tema oficial The Legend of Zelda - Reino de Hyrule v1.0.1: UI esmeralda/dourada (Cormorant Garamond Bold + Zelda Main Theme Medley + Triforce a direita na aba + arte unica do Link em skin/bg.png + capa do Link) + 47 fundos e 111 icones medalhao focados no Link por jogo (inclui XBOX).",
-      "notes": "v1.0.5: Todos os 111 icones no formato de hexagono alongado da Rupia de Zelda sem bordas externas.",
+      "notes": "v1.0.6: Todos os 111 icones no formato de Rupia (hexagono alongado) com borda branca ao redor.",
       "preview_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/previews/the-legend-of-zelda.jpg",
       "download_url": "https://github.com/RhuanFelipe/tema-trimui/releases/download/themes-v1/the-legend-of-zelda.zip",
-      "size_bytes": 47242639
+      "size_bytes": 47754095
     },
     {
       "id": "sonic-the-hedgehog",
