@@ -2,8 +2,22 @@
   "format_version": 4,
   "latest_app_version": "1.1.4",
   "app_download_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/app_update.zip",
-  "updated_at": "2026-12-28",
+  "updated_at": "2026-12-29",
   "themes": [
+    {
+      "id": "sonic-the-hedgehog",
+      "name": "Sonic the Hedgehog - Green Hill",
+      "folder_name": "Sonic the Hedgehog - Green Hill",
+      "author": "Rhuan Felipe",
+      "version": "1.0.2",
+      "size_mb": 63.0,
+      "size_bytes": 66061495,
+      "sha256": "f39899b32d4d77d99d9753c53e0bcecd13821ee235bad5781b29d30cc575aa9c",
+      "description": "Artes OFICIAIS Sonic (protagonistas, viloes Eggman/Metal Sonic/Chaos/Black Doom, robos e itens) + Green Hill Zone 16-bit (44.1kHz CBR) + UI azul Sonic/Anel Dourado (Chakra Petch Bold) + 47 fundos exclusivos + 111 icones medalhao sincronizados 1-para-1 (inclui XBOX).",
+      "notes": "v1.0.2: Todos os 111 icones circulares atualizados com a borda oficial do Anel Dourado do Sonic.",
+      "preview_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/previews/sonic-the-hedgehog.jpg",
+      "download_url": "https://github.com/RhuanFelipe/tema-trimui/releases/download/themes-v1/sonic-the-hedgehog.zip"
+    },
     {
       "id": "super-mario",
       "name": "Super Mario - Reino do Cogumelo",
@@ -16,20 +30,6 @@
       "notes": "v1.1.23: Icones em silhueta de cogumelo com cenarios Mario ao fundo e borda branca ao redor.",
       "preview_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/previews/super-mario.jpg",
       "download_url": "https://github.com/RhuanFelipe/tema-trimui/releases/download/themes-v1/super-mario.zip"
-    },
-    {
-      "id": "sonic-the-hedgehog",
-      "name": "Sonic the Hedgehog - Green Hill",
-      "folder_name": "Sonic the Hedgehog - Green Hill",
-      "author": "Rhuan Felipe",
-      "version": "1.0.1",
-      "size_mb": 60.53,
-      "size_bytes": 63472437,
-      "sha256": "a21085ad49feb2476919e9fa5880450a569a085f9225f64e59f147d64d34ad8c",
-      "description": "Artes OFICIAIS Sonic (protagonistas, viloes Eggman/Metal Sonic/Chaos/Black Doom, robos e itens) + Green Hill Zone 16-bit (44.1kHz CBR) + UI azul Sonic/Anel Dourado (Chakra Petch Bold) + 47 fundos exclusivos + 111 icones medalhao sincronizados 1-para-1 (inclui XBOX).",
-      "notes": "v1.0.1: Anel dourado 18px movido para o lado direito (main-nav-sel-right.png 30x70, x=12..29, 12px transparentes a esquerda; left e mid 100% transparentes).",
-      "preview_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/previews/sonic-the-hedgehog.jpg",
-      "download_url": "https://github.com/RhuanFelipe/tema-trimui/releases/download/themes-v1/sonic-the-hedgehog.zip"
     },
     {
       "id": "the-legend-of-zelda",
