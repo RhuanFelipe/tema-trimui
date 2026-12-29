@@ -2,8 +2,21 @@
   "format_version": 4,
   "latest_app_version": "1.1.3",
   "app_download_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/app_update.zip",
-  "updated_at": "2026-12-27",
+  "updated_at": "2026-12-28",
   "themes": [
+    {
+      "id": "super-mario",
+      "name": "Super Mario - Reino do Cogumelo",
+      "folder_name": "Super Mario - Reino do Cogumelo",
+      "author": "Rhuan Felipe",
+      "version": "1.1.21",
+      "size_mb": 38.78,
+      "sha256": "2fdc463fadcccb6c08ae00a677129bb4d04e9cc2c847a790f8a7ef6ff730e7e6",
+      "description": "Artes OFICIAIS Nintendo (protagonistas, viloes Bowser Jr/Koopa/Boo/Kamek/Shy Guy/Waluigi e itens) + musica 8-bit classica + 100% unicos nos sistemas visiveis. (37 fundos + 111 icones sincronizados 1-para-1).",
+      "notes": "v1.1.21: Todos os 111 icones convertidos do formato circular para a silhueta do cogumelo do Mario, mantendo todas as artes oficiais e rotulos.",
+      "preview_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/previews/super-mario.jpg",
+      "download_url": "https://github.com/RhuanFelipe/tema-trimui/releases/download/themes-v1/super-mario.zip"
+    },
     {
       "id": "sonic-the-hedgehog",
       "name": "Sonic the Hedgehog - Green Hill",
@@ -43,19 +56,6 @@
       "notes": "v1.0.6: Musica cortada a partir de 0:40 (44.1kHz CBR) e removido icone de selecao da barra superior.",
       "preview_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/previews/resident-evil-4.jpg",
       "download_url": "https://github.com/RhuanFelipe/tema-trimui/releases/download/themes-v1/resident-evil-4.zip"
-    },
-    {
-      "id": "super-mario",
-      "name": "Super Mario - Reino do Cogumelo",
-      "folder_name": "Super Mario - Reino do Cogumelo",
-      "author": "Rhuan Felipe",
-      "version": "1.1.20",
-      "size_mb": 37.9,
-      "sha256": "b265afa0a88d1a1dfda5e2bccc4c60fdc70d58ff3b5b9d8b10f292aa1544ebfe",
-      "description": "Artes OFICIAIS Nintendo (protagonistas, viloes Bowser Jr/Koopa/Boo/Kamek/Shy Guy/Waluigi e itens) + musica 8-bit classica + 100% unicos nos sistemas visiveis. (37 fundos + 111 icones sincronizados 1-para-1).",
-      "notes": "v1.1.20: Adicionado contorno preto fino (2px) nas letras dos icones + sombra reforcada para leitura nitida do texto branco.",
-      "preview_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/previews/super-mario.jpg",
-      "download_url": "https://github.com/RhuanFelipe/tema-trimui/releases/download/themes-v1/super-mario.zip"
     },
     {
       "id": "assassins-creed",
