@@ -32,7 +32,7 @@ import sdl2
 import sdl2.ext
 import sdl2.sdlimage as sdlimage
 
-APP_VERSION = "1.1.3"
+APP_VERSION = "1.1.4"
 SD_ROOT = "/mnt/SDCARD"
 APP_DIR = os.path.join(SD_ROOT, "Apps", "TemasTrimui")
 UI_ASSETS_DIR = os.path.join(APP_DIR, "ui_assets")
@@ -687,11 +687,11 @@ class TemasTrimuiApp:
             try:
                 remote_data = fetch_remote_catalog(self.remote_url)
                 save_json_file(CACHE_CATALOG_PATH, remote_data)
-                rel_counts = {}
+                rel_counts = None
                 try:
                     rel_counts = fetch_release_download_counts()
                 except Exception:
-                    rel_counts = {}
+                    rel_counts = None
                 with self.lock:
                     self.installed = read_installed_themes()
                     self.all_themes = merge_catalogs(local_data, remote_data)
@@ -704,10 +704,12 @@ class TemasTrimuiApp:
                             self.state = "APP_UPDATE_NOTICE"
                     for t in self.all_themes:
                         tid = t["id"]
-                        cat_dl = int(t.get("downloads") or 0)
-                        gh_dl = int(rel_counts.get(tid, 0))
-                        loc_dl = int(self.download_counts.get(tid, 0))
-                        self.download_counts[tid] = max(cat_dl, gh_dl, loc_dl)
+                        if rel_counts is not None:
+                            self.download_counts[tid] = int(rel_counts.get(tid, 0))
+                        else:
+                            cat_dl = int(t.get("downloads") or 0)
+                            loc_dl = int(self.download_counts.get(tid, 0))
+                            self.download_counts[tid] = max(cat_dl, loc_dl)
                     save_json_file(DOWNLOAD_COUNTS_PATH, self.download_counts)
                     self.apply_filter()
                     self._set_status(f"Catalogo atualizado: {len(self.all_themes)} tema(s)", 4.5)
@@ -1065,9 +1067,6 @@ class TemasTrimuiApp:
 
                 with self.lock:
                     self.installed = read_installed_themes()
-                    tid = item["id"]
-                    self.download_counts[tid] = int(self.download_counts.get(tid, 0)) + 1
-                    save_json_file(DOWNLOAD_COUNTS_PATH, self.download_counts)
                     self.apply_filter()
                     self.progress_pct = 1.0
                     bg_line = (
