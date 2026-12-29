@@ -23,6 +23,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - name: Determine release tag
         id: tag
@@ -35,13 +37,20 @@ jobs:
             echo "name=themes-v1" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Create Release and upload theme zips
+      - name: Create Release and upload changed theme zips
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${{ steps.tag.outputs.name }}"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" themes/*.zip --clobber
+            if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+              FILES=$(ls themes/*.zip)
+            else
+              FILES=$(git diff --name-only HEAD~1 HEAD -- 'themes/*.zip' || true)
+            fi
+            if [ -n "$FILES" ]; then
+              gh release upload "$TAG" $FILES --clobber
+            fi
             gh release edit "$TAG" --draft=false --tag "$TAG"
           else
             gh release create "$TAG" themes/*.zip --title "Zordon Temas ($TAG)" --notes "Pacotes de temas para contagem global de downloads no Zordon Temas."

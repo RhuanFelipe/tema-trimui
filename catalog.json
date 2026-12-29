@@ -1,9 +1,23 @@
 {
   "format_version": 4,
-  "latest_app_version": "1.1.4",
+  "latest_app_version": "1.1.5",
   "app_download_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/app_update.zip",
   "updated_at": "2026-12-29",
   "themes": [
+    {
+      "id": "the-legend-of-zelda",
+      "name": "The Legend of Zelda - Reino de Hyrule",
+      "folder_name": "The Legend of Zelda - Reino de Hyrule",
+      "author": "Rhuan Felipe",
+      "version": "1.0.4",
+      "size_mb": 45.55,
+      "sha256": "b8887028a32e859c68f320c602881508b9e30d2237eb83c34c52b09b149434dc",
+      "description": "Tema oficial The Legend of Zelda - Reino de Hyrule v1.0.1: UI esmeralda/dourada (Cormorant Garamond Bold + Zelda Main Theme Medley + Triforce a direita na aba + arte unica do Link em skin/bg.png + capa do Link) + 47 fundos e 111 icones medalhao focados no Link por jogo (inclui XBOX).",
+      "notes": "v1.0.4: Todos os 111 icones convertidos do circulo para o hexagono alongado da Rupia de Zelda, mantendo todas as artes originais.",
+      "preview_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/previews/the-legend-of-zelda.jpg",
+      "download_url": "https://github.com/RhuanFelipe/tema-trimui/releases/download/themes-v1/the-legend-of-zelda.zip",
+      "size_bytes": 47764109
+    },
     {
       "id": "sonic-the-hedgehog",
       "name": "Sonic the Hedgehog - Green Hill",
@@ -29,20 +43,8 @@
       "description": "Artes OFICIAIS Nintendo (protagonistas, viloes Bowser Jr/Koopa/Boo/Kamek/Shy Guy/Waluigi e itens) + musica 8-bit classica + 100% unicos nos sistemas visiveis. (37 fundos + 111 icones sincronizados 1-para-1).",
       "notes": "v1.1.23: Icones em silhueta de cogumelo com cenarios Mario ao fundo e borda branca ao redor.",
       "preview_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/previews/super-mario.jpg",
-      "download_url": "https://github.com/RhuanFelipe/tema-trimui/releases/download/themes-v1/super-mario.zip"
-    },
-    {
-      "id": "the-legend-of-zelda",
-      "name": "The Legend of Zelda - Reino de Hyrule",
-      "folder_name": "The Legend of Zelda - Reino de Hyrule",
-      "author": "Rhuan Felipe",
-      "version": "1.0.3",
-      "size_mb": 45.78,
-      "sha256": "4058155963b748ae2bea2bc9e4b63fca5a37595a0294b99390e988e9eab33d4c",
-      "description": "Tema oficial The Legend of Zelda - Reino de Hyrule v1.0.1: UI esmeralda/dourada (Cormorant Garamond Bold + Zelda Main Theme Medley + Triforce a direita na aba + arte unica do Link em skin/bg.png + capa do Link) + 47 fundos e 111 icones medalhao focados no Link por jogo (inclui XBOX).",
-      "notes": "v1.0.3: Adicionado contorno preto fino (2px) nas letras dos icones + sombra reforcada para leitura nitida do texto branco.",
-      "preview_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/previews/the-legend-of-zelda.jpg",
-      "download_url": "https://github.com/RhuanFelipe/tema-trimui/releases/download/themes-v1/the-legend-of-zelda.zip"
+      "download_url": "https://github.com/RhuanFelipe/tema-trimui/releases/download/themes-v1/super-mario.zip",
+      "downloads": 1
     },
     {
       "id": "resident-evil-4",
@@ -72,5 +74,5 @@
       "size_bytes": 49031221
     }
   ],
-  "app_sha256": "0327b244be50429582bc422fbd193d6de74c02b5f9a8d8c5757e3e553ce261b4"
+  "app_sha256": "b972db1731367f6e42bf928345eacb3e539388f5cb2eb7bb40c886a0f535c985"
 }

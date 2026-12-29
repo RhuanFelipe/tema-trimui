@@ -32,7 +32,7 @@ import sdl2
 import sdl2.ext
 import sdl2.sdlimage as sdlimage
 
-APP_VERSION = "1.1.4"
+APP_VERSION = "1.1.5"
 SD_ROOT = "/mnt/SDCARD"
 APP_DIR = os.path.join(SD_ROOT, "Apps", "TemasTrimui")
 UI_ASSETS_DIR = os.path.join(APP_DIR, "ui_assets")
@@ -517,6 +517,7 @@ class TemasTrimuiApp:
         self.error_msg = ""
         self.update_notice_msg = ""
         self.new_theme_item = None
+        self.update_notice_item = None
         self.new_theme_notice_msg = ""
         self.pending_app_update = None
         self._startup_update_checked = False
@@ -634,33 +635,19 @@ class TemasTrimuiApp:
 
         # 2. Only notify theme update on startup if the CURRENTLY ACTIVE theme has an update
         updatable = [
-            t.get("name", t["id"])
+            t
             for t in self.all_themes
             if self.get_theme_status(t) == "UPDATE" and self.is_theme_active(t)
         ]
         if not updatable:
             return
-        if len(updatable) == 1:
-            self.update_notice_msg = (
-                f"O tema '{updatable[0]}'\n"
-                "tem uma atualização disponível!\n\n"
-                "Abra Detalhes para atualizar."
-            )
-        elif len(updatable) == 2:
-            self.update_notice_msg = (
-                f"Os temas '{updatable[0]}'\n"
-                f"e '{updatable[1]}' têm atualização disponível!\n\n"
-                "Abra Detalhes para atualizar."
-            )
-        else:
-            bullets = "\n".join(f"• {name}" for name in updatable[:4])
-            if len(updatable) > 4:
-                bullets += f"\n... e mais {len(updatable) - 4} tema(s)"
-            self.update_notice_msg = (
-                "Os seguintes temas têm atualização:\n"
-                f"{bullets}\n\n"
-                "Abra Detalhes para atualizar."
-            )
+        self.update_notice_item = updatable[0]
+        t_name = self.update_notice_item.get("name", self.update_notice_item["id"])
+        self.update_notice_msg = (
+            f"O tema '{t_name}'\n"
+            "tem uma atualização disponível!\n\n"
+            "Pressione [A] para ver Detalhes ou [B] para fechar."
+        )
         if self.state == "LIST":
             self.state = "UPDATE_NOTICE"
 
@@ -704,10 +691,10 @@ class TemasTrimuiApp:
                             self.state = "APP_UPDATE_NOTICE"
                     for t in self.all_themes:
                         tid = t["id"]
+                        cat_dl = int(t.get("downloads") or 0)
                         if rel_counts is not None:
-                            self.download_counts[tid] = int(rel_counts.get(tid, 0))
+                            self.download_counts[tid] = cat_dl + int(rel_counts.get(tid, 0))
                         else:
-                            cat_dl = int(t.get("downloads") or 0)
                             loc_dl = int(self.download_counts.get(tid, 0))
                             self.download_counts[tid] = max(cat_dl, loc_dl)
                     save_json_file(DOWNLOAD_COUNTS_PATH, self.download_counts)
@@ -2229,9 +2216,8 @@ class TemasTrimuiApp:
             self._fill_rounded_raw(bar_x + 2, bar_y + 2, fill_w, bar_h - 4, 12, p["accent"])
         self.draw_text(f"{int(self.progress_pct * 100)}%", W // 2, 428, self.font_md, p["text"], align="center")
 
-    def render_new_theme_modal(self):
+    def render_theme_notice_modal(self, item, badge_text, body_text=None):
         p = self.pal
-        item = self.new_theme_item
         if not item:
             return
         self.draw_rect(0, 91, W, H - 91, p["modal_dim"])
@@ -2239,9 +2225,9 @@ class TemasTrimuiApp:
         self.draw_rounded_rect(mx, my, mw, mh, 22, p["modal"], border_color=p["accent_bright"], border_thickness=3)
 
         # Header badge + title
-        self.draw_rounded_rect(W // 2 - 140, my + 18, 280, 34, 17, (255, 213, 74, 245))
-        self.draw_icon("star", W // 2 - 122, my + 26, 18, color=(18, 12, 6, 255))
-        self.draw_text("NOVO TEMA DISPONÍVEL!", W // 2 + 10, my + 24, self.font_md, (18, 12, 6, 255), align="center")
+        self.draw_rounded_rect(W // 2 - 155, my + 18, 310, 34, 17, (255, 213, 74, 245))
+        self.draw_icon("star", W // 2 - 137, my + 26, 18, color=(18, 12, 6, 255))
+        self.draw_text(badge_text, W // 2 + 10, my + 24, self.font_md, (18, 12, 6, 255), align="center")
 
         # Official cover preview (left 16:9)
         px, py, pw, ph = mx + 36, my + 78, 448, 252
@@ -2263,7 +2249,7 @@ class TemasTrimuiApp:
         self.draw_text(f"Versão: v{ver}   •   Tamanho: {sz:.2f} MB", rx, py + 42, self.font_sm, p["accent_bright"], max_w=rw)
         self.draw_rect(rx, py + 74, rw, 1, p["card_divider"])
         self.draw_text_wrapped(
-            item.get("description", "Novo tema disponível para download!"),
+            body_text or item.get("description", "Novo tema disponível para download!"),
             rx,
             py + 90,
             self.font_reg,
@@ -2396,14 +2382,21 @@ class TemasTrimuiApp:
                 [("pad_a", "A", "Atualizar agora"), ("pad_b", "B", "Sair")],
             )
         elif self.state == "NEW_THEME_NOTICE":
-            self.render_new_theme_modal()
+            self.render_theme_notice_modal(self.new_theme_item, "NOVO TEMA DISPONÍVEL!")
         elif self.state == "UPDATE_NOTICE":
-            self.render_message_modal(
-                "Atualização disponível",
-                self.update_notice_msg,
-                p["yellow"],
-                [("pad_a", "A", "Fechar"), ("pad_b", "B", "Fechar")],
-            )
+            if self.update_notice_item:
+                self.render_theme_notice_modal(
+                    self.update_notice_item,
+                    "ATUALIZAÇÃO DISPONÍVEL!",
+                    self.update_notice_item.get("notes") or self.update_notice_msg,
+                )
+            else:
+                self.render_message_modal(
+                    "Atualização disponível",
+                    self.update_notice_msg,
+                    p["yellow"],
+                    [("pad_a", "A", "Fechar"), ("pad_b", "B", "Fechar")],
+                )
         elif self.state == "CONFIRM_REMOVE":
             item = self.themes[self.idx] if self.themes else {"name": "?"}
             self.render_message_modal(
@@ -2464,7 +2457,19 @@ class TemasTrimuiApp:
                 self.state = "LIST"
             return
 
-        if self.state in ("DONE", "ERROR", "CREDITS", "UPDATE_NOTICE"):
+        if self.state == "UPDATE_NOTICE":
+            if act == "A" and self.update_notice_item and self.themes:
+                for i, t in enumerate(self.themes):
+                    if t.get("id") == self.update_notice_item.get("id"):
+                        self.idx = i
+                        self._clamp_scroll()
+                        break
+                self.state = "DETAIL"
+            elif act in ("A", "B", "START", "SELECT"):
+                self.state = "LIST"
+            return
+
+        if self.state in ("DONE", "ERROR", "CREDITS"):
             if act in ("A", "B", "START", "SELECT"):
                 self.state = "LIST"
             return
