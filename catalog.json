@@ -2,8 +2,22 @@
   "format_version": 4,
   "latest_app_version": "1.1.5",
   "app_download_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/app_update.zip",
-  "updated_at": "2026-12-29",
+  "updated_at": "2026-12-31",
   "themes": [
+    {
+      "id": "crash-bandicoot",
+      "name": "Crash Bandicoot - Ilhas Wumpa",
+      "folder_name": "Crash Bandicoot - Ilhas Wumpa",
+      "author": "Rhuan Felipe",
+      "version": "1.0.0",
+      "size_mb": 55.45,
+      "size_bytes": 58142927,
+      "sha256": "61e28f03af8b35fa5b705e654ae52527bdca2f0929f83af348d578a06e4edde1",
+      "description": "Artes OFICIAIS Crash Bandicoot 4 e CTR Nitro-Fueled (cenarios iconicos + Crash, Neo Cortex, N. Brio, N. Tropy, Coco, Ripper Roo, Nitros Oxide) + Main Theme N. Sanity Beach (44.1kHz CBR) + UI Laranja/Ouro Wumpa (Lilita One) + 47 fundos exclusivos + 111 icones medalhao circular com borda branca (inclui XBOX).",
+      "notes": "v1.0.0: Lancamento inicial - 47 fundos oficiais unicos, 111 icones medalhao circular com borda branca e nome no topo com contorno preto, trilha N. Sanity Beach em 44.1kHz CBR ID3v2.3.",
+      "preview_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/previews/crash-bandicoot.jpg",
+      "download_url": "https://github.com/RhuanFelipe/tema-trimui/releases/download/themes-v1/crash-bandicoot.zip"
+    },
     {
       "id": "the-legend-of-zelda",
       "name": "The Legend of Zelda - Reino de Hyrule",
