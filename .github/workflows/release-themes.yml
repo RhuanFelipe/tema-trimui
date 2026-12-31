@@ -37,21 +37,28 @@ jobs:
             echo "name=themes-v1" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Create Release and upload changed theme zips
+      - name: Create Release and upload all theme zips with retry
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${{ steps.tag.outputs.name }}"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-              FILES=$(ls themes/*.zip)
-            else
-              FILES=$(git diff --name-only HEAD~1 HEAD -- 'themes/*.zip' || true)
-            fi
-            if [ -n "$FILES" ]; then
-              gh release upload "$TAG" $FILES --clobber
-            fi
-            gh release edit "$TAG" --draft=false --tag "$TAG"
-          else
-            gh release create "$TAG" themes/*.zip --title "Zordon Temas ($TAG)" --notes "Pacotes de temas para contagem global de downloads no Zordon Temas."
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "Zordon Temas ($TAG)" --notes "Pacotes de temas para contagem global de downloads no Zordon Temas."
           fi
+          for f in themes/*.zip; do
+            echo "Uploading $f ..."
+            ok=0
+            for attempt in 1 2 3; do
+              if gh release upload "$TAG" "$f" --clobber; then
+                ok=1
+                break
+              fi
+              echo "Attempt $attempt failed for $f, retrying in 5s..."
+              sleep 5
+            done
+            if [ "$ok" -ne 1 ]; then
+              echo "ERROR: Failed to upload $f after 3 attempts"
+              exit 1
+            fi
+          done
+          gh release edit "$TAG" --draft=false --tag "$TAG"
