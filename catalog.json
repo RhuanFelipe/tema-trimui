@@ -1,6 +1,6 @@
 {
   "format_version": 4,
-  "latest_app_version": "1.1.5",
+  "latest_app_version": "1.1.6",
   "app_download_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/app_update.zip",
   "updated_at": "2026-12-31",
   "themes": [
@@ -9,12 +9,12 @@
       "name": "Crash Bandicoot - Ilhas Wumpa",
       "folder_name": "Crash Bandicoot - Ilhas Wumpa",
       "author": "Rhuan Felipe",
-      "version": "1.1.1",
-      "size_mb": 73.33,
-      "size_bytes": 76891777,
-      "sha256": "5acd86774137276ea451a150146f678497e84fa832237b679bc2ecd167bd7b2f",
+      "version": "1.1.2",
+      "size_mb": 29.39,
+      "size_bytes": 30816742,
+      "sha256": "819f6b8e2a96a38122d2c872d661026b8ff1d04ffd2953f35ed098261af7fbec",
       "description": "100% artes OFICIAIS (Crash 1, 2: Cortex Strikes Back, 3: Warped, CTR 1999, Twinsanity, N. Sane Trilogy, CTR Nitro-Fueled e Crash 4) focadas no protagonista Crash + capa oficial N. Sane Trilogy no preview + Main Theme N. Sanity Beach (44.1kHz CBR) + UI Laranja/Ouro Wumpa (Lilita One) + 47 fundos exclusivos + 111 icones medalhao circular com borda branca (inclui XBOX).",
-      "notes": "v1.1.1: Removido o retangulo preto atras do nome das plataformas nos 111 icones (apenas texto branco com contorno preto 3px).",
+      "notes": "v1.1.2: Pacote otimizado (~50% mais leve para download rapido no Wi-Fi do Trimui), icones sem retangulo preto e capa oficial N. Sane Trilogy.",
       "preview_url": "https://raw.githubusercontent.com/RhuanFelipe/tema-trimui/main/previews/crash-bandicoot.jpg",
       "download_url": "https://github.com/RhuanFelipe/tema-trimui/releases/download/themes-v1/crash-bandicoot.zip"
     },
@@ -88,5 +88,5 @@
       "size_bytes": 49031221
     }
   ],
-  "app_sha256": "b972db1731367f6e42bf928345eacb3e539388f5cb2eb7bb40c886a0f535c985"
+  "app_sha256": "f4717c5027fe73ea03ff8d8a02ccd405be2574f92d3e9c9d869442496535933a"
 }
